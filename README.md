@@ -1,169 +1,132 @@
-# Smart Product Backlog
+# 🚀 Smart Product Backlog
 
-A modern web application featuring a **Next.js** frontend and a **FastAPI** backend designed for managing product backlogs intelligently.
-
----
-
-## 🛠️ Technology Stack
-
-| Architecture Layer | Technology | Key Tools / Frameworks |
-| :--- | :--- | :--- |
-| **Backend API** | Python 3.12+ | [FastAPI](https://fastapi.tiangolo.com/), [`uv`](https://docs.astral.sh/uv/) (Package & Project Manager) |
-| **Frontend Web** | TypeScript / React 19 | [Next.js](https://nextjs.org/) (App Router), Tailwind CSS, `npm` |
-| **Database** | SQL / Relational | `database/` directory |
+Bienvenido a **Smart Product Backlog**, una plataforma inteligente para la gestión y optimización de backlogs de productos de software. Este proyecto combina una interfaz web moderna y dinámica con un motor de backend potente y escalable.
 
 ---
 
-## 📋 Prerequisites
+## 📌 ¿Qué es este Proyecto?
 
-Ensure you have the following installed on your machine:
+**Smart Product Backlog** es una solución web integral diseñada para ayudar a equipos de desarrollo, Product Owners y Scrum Masters a organizar, priorizar y gestionar las historias de usuario y tareas de un producto de software de forma clara, ágil e inteligente.
 
-- **Node.js**: v18.0.0 or higher
-- **npm**: v9.0.0 or higher
-- **Python**: v3.12 or higher
-- **uv**: Fast Python package manager (`pip install uv` or `brew install uv`)
+El proyecto está dividido en varios componentes independientes que trabajan juntos de manera coordinada:
 
----
-
-## 🚀 Getting Started (How to Run)
-
-### 1. Backend API (`api/`)
-
-Navigate to the `api` folder and start the FastAPI server:
-
-```bash
-cd api
-
-# Install environment dependencies if not already done
-uv sync
-
-# Run the development server
-uv run fastapi dev src/main.py
-```
-
-> **Note:** By default, FastAPI runs on `http://127.0.0.1:8000`. Interactive API docs are available at `http://127.0.0.1:8000/docs`.
-
-### 2. Frontend Web (`web/`)
-
-In a separate terminal, navigate to the `web` folder and start the Next.js development server:
-
-```bash
-cd web
-
-# Install node modules if not already done
-npm install
-
-# Run the development server
-npm run dev
-```
-
-> **Note:** Next.js application will be running at `http://localhost:3000`.
+- **Frontend (Web):** La interfaz visual donde los usuarios interactúan, ven tableros, organizan tareas y gestionan el backlog.
+- **Backend (API):** El cerebro del sistema, encargado del procesamiento de datos, la lógica de negocio y la seguridad.
+- **Base de Datos (Database):** El almacén seguro donde se guardan las historias de usuario, productos, usuarios y configuraciones.
+- **Contenedores (Docker):** El empaquetado que permite ejecutar todo el sistema de manera sencilla y unificada en cualquier equipo.
 
 ---
 
-## 📦 Installing Dependencies & Libraries
+## 🏗️ Estructura General del Proyecto
 
-### Backend API (`api/` using `uv`)
-
-- **Install existing dependencies from `pyproject.toml` / `uv.lock`:**
-  ```bash
-  cd api
-  uv sync
-  ```
-
-- **Add a new library / dependency:**
-  ```bash
-  uv add <package-name>
-  # Example:
-  uv add "fastapi[standard]"
-  uv add pydantic
-  ```
-
-- **Add a development dependency:**
-  ```bash
-  uv add --dev <package-name>
-  # Example:
-  uv add --dev pytest
-  ```
-
-- **Remove a library:**
-  ```bash
-  uv remove <package-name>
-  ```
-
-### Frontend Web (`web/` using `npm`)
-
-- **Install existing dependencies from `package.json`:**
-  ```bash
-  cd web
-  npm install
-  ```
-
-- **Add a new library / dependency:**
-  ```bash
-  npm install <package-name>
-  # Example:
-  npm install axios lucide-react
-  ```
-
-- **Add a development dependency:**
-  ```bash
-  npm install -D <package-name>
-  # Example:
-  npm install -D prettier
-  ```
-
-- **Remove a library:**
-  ```bash
-  npm uninstall <package-name>
-  ```
-
----
-
-## 🔄 Updating Dependencies & Libraries
-
-### Backend API (`api/`)
-
-- **Update all packages to their latest compatible versions:**
-  ```bash
-  cd api
-  uv lock --upgrade
-  uv sync
-  ```
-
-- **Update a specific package to the latest version:**
-  ```bash
-  uv lock --upgrade-package <package-name>
-  # Or force update via add:
-  uv add <package-name>@latest
-  ```
-
-### Frontend Web (`web/`)
-
-- **Update installed dependencies:**
-  ```bash
-  cd web
-  npm update
-  ```
-
-- **Update a specific library to latest:**
-  ```bash
-  npm install <package-name>@latest
-  ```
-
----
-
-## 📁 Project Structure
+El repositorio está organizado en carpetas independientes para mantener el código limpio y fácil de mantener:
 
 ```text
 smart-product-backlog/
-├── api/              # FastAPI Backend (Python, uv)
-│   ├── pyproject.toml # Python dependencies and configuration
-│   └── uv.lock        # Locked Python dependency tree
-├── web/              # Next.js Frontend (React, TypeScript, Tailwind)
-│   ├── app/           # App Router pages and layouts
-│   ├── package.json   # Node.js dependencies and scripts
-│   └── next.config.ts # Next.js configuration
-├── database/         # Database migrations and scripts
-└── README.md         # Main project documentation
+├── 🌐 web/         # Aplicación visual (Frontend en React / Next.js)
+├── ⚙️ api/         # Servicio de datos y lógica de negocio (Backend en FastAPI)
+├── 🗄️ database/    # Esquemas, datos y migraciones de la base de datos
+├── 🐳 docker/      # Archivos de configuración para ejecutar en contenedores
+└── 📄 README.md    # Guía principal del proyecto (este archivo)
 ```
+
+---
+
+## 🧩 Arquitectura del Sistema (Explicación para Usuarios No Técnicos)
+
+### 🎨 Arquitectura del Frontend (`web/`)
+El frontend está construido utilizando **React 19** y **Next.js (App Router)**.
+- **¿Qué significa esto?** Imagina el frontend como una casa moderna. React proporciona los bloques de construcción (las ventanas, puertas y muebles interactivos), mientras que Next.js proporciona los cimientos y pasillos optimizados para que la navegación entre páginas sea ultrarrápida y agradable.
+- **Diseño Modular:** Cada elemento de la pantalla (un botón, una tarjeta de historia de usuario, una barra de navegación) es un componente independiente que se puede reutilizar sin duplicar trabajo.
+
+### 🧠 Arquitectura del Backend (`api/`)
+El backend utiliza **FastAPI** con **Python 3.12** y sigue los principios de **Clean Architecture (Arquitectura Limpia)** y **Clean Code**.
+- **¿Qué es Clean Architecture?** Es una forma de organizar el código en capas (como las capas de una cebolla). La lógica de negocio más importante se encuentra en el centro y no depende de la base de datos ni de la web. Si en el futuro cambiamos la base de datos o el marco de trabajo, el núcleo de la aplicación permanece intacto.
+- **Las 4 Capas Principales:**
+  1. **Dominio (Domain):** Define qué es un Producto o una Historia de Usuario y sus reglas fundamentales.
+  2. **Aplicación (Application):** Los casos de uso (ejemplo: "Crear una nueva historia", "Asignar prioridad").
+  3. **Infraestructura (Infrastructure):** La conexión real con la base de datos y servicios externos.
+  4. **Presentación (Presentation):** Las rutas de comunicación HTTP (API) que reciben y responden las peticiones del frontend.
+
+---
+
+## 📥 ¿Qué Necesitas Instalar y Descargar antes de Empezar?
+
+Para ejecutar el proyecto en tu computadora local, necesitarás descargar e instalar las siguientes herramientas según tu sistema operativo (Windows, macOS o Linux):
+
+| Herramienta | ¿Para qué sirve? | Enlace de Descarga Oficial |
+| :--- | :--- | :--- |
+| **Node.js** (v18 o superior) | Entorno para ejecutar el Frontend (`web`) | [Descargar Node.js](https://nodejs.org/) |
+| **Python** (v3.12 o superior) | Lenguaje de programación del Backend (`api`) | [Descargar Python](https://www.python.org/downloads/) |
+| **uv** | Gestor ultrarrápido de paquetes de Python | [Instrucciones de uv](https://docs.astral.sh/uv/) |
+| **Git** | Control de versiones para descargar el código | [Descargar Git](https://git-scm.com/) |
+| **Docker Desktop** *(Opcional)* | Para ejecutar todo el proyecto empaquetado | [Descargar Docker Desktop](https://www.docker.com/products/docker-desktop/) |
+
+> 💡 **Nota de Instalación de `uv`:**  
+> En Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`  
+> En macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh` o usando Homebrew: `brew install uv`
+
+---
+
+## ⚡ Guía de Inicio Rápido (Paso a Paso)
+
+Sigue estos sencillos pasos para poner en marcha el proyecto en tu computadora:
+
+### Paso 1: Clonar el Repositorio
+Abre tu terminal o consola de comandos y descarga el código:
+```bash
+git clone https://github.com/maicolanders/smart-product-backlog.git
+cd smart-product-backlog
+```
+
+---
+
+### Paso 2: Iniciar el Backend (`api/`)
+Abre una ventana de terminal y ejecuta los siguientes comandos:
+
+```bash
+# Entrar a la carpeta del backend
+cd api
+
+# Instalar dependencias automáticamente
+uv sync
+
+# Iniciar el servidor backend
+uv run fastapi dev src/main.py
+```
+El servidor backend estará listo en: **`http://127.0.0.1:8000`**  
+Puedes ver la documentación interactiva de la API en: **`http://127.0.0.1:8000/docs`**
+
+---
+
+### Paso 3: Iniciar el Frontend (`web/`)
+Abre una **segunda ventana de terminal** (sin cerrar la del backend) y ejecuta:
+
+```bash
+# Entrar a la carpeta del frontend
+cd web
+
+# Instalar los paquetes visuales
+npm install
+
+# Iniciar la aplicación web
+npm run dev
+```
+La aplicación web estará disponible en tu navegador en: **`http://localhost:3000`**
+
+---
+
+## 📚 Documentación Técnica Detallada
+
+Para desarrolladores y usuarios técnicos que deseen profundizar en cada módulo, revisa los README específicos:
+
+- [📄 README Técnico del Frontend (`web/README.md`)](file:///Users/dreamcode/Documents/Personal/smart-product-backlog/web/README.md)
+- [📄 README Técnico del Backend (`api/README.md`)](file:///Users/dreamcode/Documents/Personal/smart-product-backlog/api/README.md)
+- [📄 README Técnico de Base de Datos (`database/README.md`)](file:///Users/dreamcode/Documents/Personal/smart-product-backlog/database/README.md)
+- [📄 README Técnico de Docker (`docker/README.md`)](file:///Users/dreamcode/Documents/Personal/smart-product-backlog/docker/README.md)
+
+---
+
+## 🤝 Contribución y Soporte
+
+Si tienes dudas sobre el funcionamiento o la instalación, revisa la sección de problemas frecuentes en la documentación técnica de cada módulo o abre un reporte de incidencia (Issue).

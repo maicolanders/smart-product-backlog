@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🌐 Frontend Web Service (`web`)
 
-## Getting Started
+El módulo `web` representa la capa de presentación visual de **Smart Product Backlog**. Está desarrollado con tecnologías de vanguardia para ofrecer una experiencia de usuario fluida, reactiva y optimizada.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 🛠️ Tecnologías Utilizadas
+
+- **Framework Principal:** [Next.js 16](https://nextjs.org/) (App Router Architecture)
+- **Biblioteca UI:** [React 19](https://react.dev/)
+- **Lenguaje:** [TypeScript 5](https://www.typescriptlang.org/)
+- **Estilos:** [Tailwind CSS v4](https://tailwindcss.com/)
+- **Gestor de Paquetes:** `npm`
+
+---
+
+## 📁 Estructura del Proyecto
+
+La estructura del código sigue el estándar moderno de Next.js App Router:
+
+```text
+web/
+├── app/                  # Directorio principal de rutas y componentes
+│   ├── globals.css       # Estilos globales y configuración de Tailwind CSS
+│   ├── layout.tsx        # Layout raíz de la aplicación (fuentes, metadatos, proveedores)
+│   ├── page.tsx          # Página de inicio / Dashboard principal
+│   └── favicon.ico       # Icono de la aplicación
+├── public/               # Archivos estáticos (imágenes, fuentes, iconos)
+├── next.config.ts        # Configuración del compilador y servidor de Next.js
+├── package.json          # Lista de dependencias y scripts de ejecución
+├── postcss.config.mjs    # Configuración del procesador CSS (Tailwind)
+├── tsconfig.json         # Configuración de compilación de TypeScript
+└── README.md             # Documentación técnica del frontend
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🏛️ Arquitectura del Frontend (React + Next.js App Router)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+La arquitectura está diseñada para maximizar el rendimiento, la reutilización de código y la separación de responsabilidades:
 
-## Learn More
+1. **Server Components vs Client Components:**
+   - Por defecto, los componentes en `app/` son **React Server Components (RSC)**, lo que permite renderizar HTML estático en el servidor y reducir el código JS enviado al navegador.
+   - Los componentes interactivos (formularios, modales, selectores) utilizan la directiva `'use client'`.
 
-To learn more about Next.js, take a look at the following resources:
+2. **Capa de Comunicación con la API (Services/Fetchers):**
+   - Las solicitudes HTTP hacia el backend de FastAPI (`api/`) se realizan utilizando `fetch` nativo optimizado por Next.js o librerías de estado como React Query / Axios.
+   - Las llamadas a la API se centralizan en funciones de servicio tipadas con TypeScript.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Diseño y Estilos Modular:**
+   - Estilizado atómico utilizando las clases utilitarias de Tailwind CSS v4.
+   - Paleta de colores consistente, modo oscuro/claro y componentes adaptables (responsive design).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🚀 Guía de Desarrollo e Instalación
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Prerrequisitos
+- Node.js v18.0.0 o superior
+- npm v9.0.0 o superior
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 1. Instalación de Dependencias
+```bash
+cd web
+npm install
+```
+
+### 2. Ejecutar Servidor de Desarrollo
+```bash
+npm run dev
+```
+La aplicación estará disponible en [http://localhost:3000](http://localhost:3000).
+
+### 3. Compilación para Producción (Build)
+```bash
+npm run build
+npm run start
+```
+
+### 4. Linter y Control de Calidad
+```bash
+npm run lint
+```
+
+---
+
+## 📦 Gestión de Dependencias (`npm`)
+
+- **Agregar una nueva librería:**
+  ```bash
+  npm install <package-name>
+  ```
+- **Agregar una dependencia de desarrollo:**
+  ```bash
+  npm install -D <package-name>
+  ```
+- **Eliminar una librería:**
+  ```bash
+  npm uninstall <package-name>
+  ```
