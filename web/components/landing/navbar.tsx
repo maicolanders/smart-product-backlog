@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/landing/logo";
+import { Logo } from "@/components/logo";
 
 const links = [
   { href: "#pipeline", label: "Cómo funciona" },
