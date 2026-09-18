@@ -69,9 +69,11 @@
   --accent-text-bg: #e6e9fc;
   --accent-text-fg: #4c56d6;
 
-  /* ---- Tipografía ---- */
-  --font-display: "Lora", "Playfair Display", "Georgia", serif; /* logo, H1, títulos de sección, cita del sidebar */
-  --font-sans: "Inter", "Geist Sans", -apple-system, sans-serif; /* cuerpo, labels, nav, botones */
+  /* ---- Tipografía ----
+   * --font-lora / --font-geist-sans son inyectadas por next/font en
+   * app/layout.tsx. Fallbacks explícitos por si se renderiza sin ellas. */
+  --font-display: var(--font-lora), "Playfair Display", Georgia, serif; /* logo, H1, títulos de sección, cita del sidebar */
+  --font-sans: var(--font-geist-sans), "Inter", -apple-system, sans-serif; /* cuerpo, labels, nav, botones */
 }
 
 @theme inline {
@@ -79,8 +81,10 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-card-border: var(--card-border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -92,6 +96,15 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-accent-audio-bg: var(--accent-audio-bg);
+  --color-accent-audio-fg: var(--accent-audio-fg);
+  --color-accent-docs-bg: var(--accent-docs-bg);
+  --color-accent-docs-fg: var(--accent-docs-fg);
+  --color-accent-images-bg: var(--accent-images-bg);
+  --color-accent-images-fg: var(--accent-images-fg);
+  --color-accent-text-bg: var(--accent-text-bg);
+  --color-accent-text-fg: var(--accent-text-fg);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
