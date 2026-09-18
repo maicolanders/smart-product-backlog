@@ -35,6 +35,19 @@ web/
 
 ---
 
+## 🎨 Diseño UI
+
+La paleta de color, tipografía, espaciado, iconografía y patrones de
+componentes (sidebar, cards con paso numerado, badges de categoría,
+dropzone, botones) están documentados en
+[`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md), extraídos del diseño de
+referencia. Los tokens ejecutables en CSS están en
+[`app/styles/design-tokens.css`](./app/styles/design-tokens.css) —
+importarlos desde `globals.css` al construir UI y no hardcodear colores
+nuevos sin agregarlos ahí primero.
+
+---
+
 ## 🏛️ Arquitectura del Frontend (React + Next.js App Router)
 
 La arquitectura está diseñada para maximizar el rendimiento, la reutilización de código y la separación de responsabilidades:

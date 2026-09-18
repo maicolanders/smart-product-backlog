@@ -1,0 +1,113 @@
+/**
+ * Design tokens — ReQubo UI
+ * Extraídos del primer diseño de referencia (pantalla "Nuevo proyecto").
+ * Formato compatible con shadcn/ui (variables --background, --foreground,
+ * --primary, --border, --radius, etc.) para que los componentes de shadcn
+ * hereden la paleta automáticamente al instalarlos.
+ *
+ * Uso: importar este archivo desde app/globals.css cuando arranque el
+ * desarrollo del frontend:
+ *   @import "tailwindcss";
+ *   @import "./styles/design-tokens.css";
+ *
+ * No pixel-perfect: los valores se estimaron visualmente a partir de una
+ * captura, no de Figma. Ajustar aquí si llega el archivo fuente con specs
+ * exactas — este archivo es la ÚNICA fuente de verdad de color/tipografía,
+ * no hardcodear hex en componentes.
+ */
+
+:root {
+  /* ---- Superficies base (paleta cálida / papel) ---- */
+  --background: #f7f5ef;        /* fondo general de la app y del sidebar */
+  --foreground: #1d211d;        /* texto principal, casi negro con matiz verde */
+
+  --card: #ffffff;              /* fondo de tarjetas/paneles */
+  --card-foreground: #1d211d;
+  --card-border: #e6e1d6;       /* borde sutil cálido de tarjetas y sidebar */
+
+  --popover: #ffffff;
+  --popover-foreground: #1d211d;
+
+  /* ---- Marca / acción primaria (verde-tinta casi negro) ---- */
+  --primary: #1b2420;           /* botones primarios, pill activo del menú, avatar, círculos numerados */
+  --primary-foreground: #ffffff;
+  --primary-hover: #263129;
+
+  /* ---- Secundario / superficies suaves ---- */
+  --secondary: #efece3;
+  --secondary-foreground: #1d211d;
+
+  --muted: #efece3;
+  --muted-foreground: #767267;  /* texto secundario: párrafos, tagline, hints */
+
+  --accent: #efece3;
+  --accent-foreground: #1d211d;
+
+  --border: #e6e1d6;
+  --input: #e6e1d6;
+  --ring: #1b2420;
+
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+
+  /* ---- Radios ---- */
+  --radius: 1rem;                /* base (tarjetas grandes ~16-20px) */
+  --radius-sm: 0.5rem;           /* inputs */
+  --radius-lg: 1.25rem;          /* tarjetas contenedoras */
+  --radius-pill: 9999px;         /* botones primarios, pill de menú activo */
+
+  /* ---- Categorías de fuentes de información (badges/iconos) ---- */
+  --accent-audio-bg: #f5eafb;
+  --accent-audio-fg: #9b4fd1;
+
+  --accent-docs-bg: #e3f5e9;
+  --accent-docs-fg: #1f9254;
+
+  --accent-images-bg: #e4eefc;
+  --accent-images-fg: #2f6fe4;
+
+  --accent-text-bg: #e6e9fc;
+  --accent-text-fg: #4c56d6;
+
+  /* ---- Tipografía ---- */
+  --font-display: "Lora", "Playfair Display", "Georgia", serif; /* logo, H1, títulos de sección, cita del sidebar */
+  --font-sans: "Inter", "Geist Sans", -apple-system, sans-serif; /* cuerpo, labels, nav, botones */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-pill);
+}
+
+/* Modo oscuro: no está definido en el diseño de referencia (solo hay
+   versión clara). Placeholder a completar cuando exista spec de dark mode;
+   por ahora hereda los mismos valores para no romper `prefers-color-scheme`. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #f7f5ef;
+    --foreground: #1d211d;
+  }
+}

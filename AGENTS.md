@@ -12,6 +12,7 @@ Antes de comenzar cualquier tarea de desarrollo o refactorización, los agentes 
 | :--- | :--- | :--- |
 | **Proyecto Raíz** | [`README.md`](./README.md) | Visión general del proyecto, conceptos de arquitectura, prerrequisitos e instalación básica. |
 | **Frontend Web** | [`web/README.md`](./web/README.md) | Especificaciones de Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4 y estructura `app/`. |
+| **Diseño UI** | [`web/DESIGN_SYSTEM.md`](./web/DESIGN_SYSTEM.md) | Paleta de color, tipografía, espaciado, iconografía y patrones de componentes extraídos del diseño de referencia. Tokens ejecutables en [`web/app/styles/design-tokens.css`](./web/app/styles/design-tokens.css). **Obligatorio consultar antes de construir cualquier UI.** |
 | **Backend API** | [`api/README.md`](./api/README.md) | Especificaciones de FastAPI, Python 3.12+, `uv`, y Clean Architecture (4 capas). |
 | **Backend Rules** | [`api/AGENTS.md`](./api/AGENTS.md) | Reglas estrictas de Clean Code, inversión de dependencias y patrones de diseño para la API. |
 | **Base de Datos** | [`database/README.md`](./database/README.md) | Modelo relacional, SQLAlchemy 2.0, esquemas SQL y flujo de migraciones con Alembic. |
