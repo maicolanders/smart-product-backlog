@@ -6,8 +6,16 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+CREATE TABLE team (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name            VARCHAR(200) NOT NULL,
+    description     TEXT,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
 CREATE TABLE "user" (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id         UUID REFERENCES team(id) ON DELETE SET NULL,
     first_name      VARCHAR(100) NOT NULL,
     last_name       VARCHAR(100) NOT NULL,
     email           VARCHAR(255) NOT NULL UNIQUE,
@@ -20,7 +28,16 @@ CREATE TABLE project (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name            VARCHAR(200) NOT NULL,
     description     TEXT,
+    project_type    VARCHAR(50), -- 'web' | 'mobile' | 'interno' | 'otro'
+    settings        JSONB NOT NULL DEFAULT '{}', -- configuración general del proyecto
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE team_project (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id         UUID NOT NULL REFERENCES team(id) ON DELETE CASCADE,
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    UNIQUE (team_id, project_id)
 );
 
 CREATE TABLE project_member (
@@ -30,6 +47,19 @@ CREATE TABLE project_member (
     role_in_project VARCHAR(50) NOT NULL DEFAULT 'member',
     joined_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (project_id, user_id)
+);
+
+-- Credenciales de proveedores de IA por proyecto. api_key_encrypted se
+-- cifra en la capa de aplicación (p. ej. Fernet/AES con clave en variable
+-- de entorno) antes de insertarse; jamás se guarda en texto plano.
+CREATE TABLE agent_config (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    provider            VARCHAR(50) NOT NULL, -- 'openai' | 'anthropic' | 'gemini' | ...
+    model_name          VARCHAR(100),
+    api_key_encrypted   TEXT NOT NULL,
+    is_active           BOOLEAN NOT NULL DEFAULT true,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE source (
@@ -78,14 +108,35 @@ CREATE TABLE epic (
     description     TEXT
 );
 
+CREATE TABLE epic_history (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
+    changed_by      UUID NOT NULL REFERENCES "user"(id),
+    field_changed   VARCHAR(100) NOT NULL,
+    old_value       TEXT,
+    new_value       TEXT,
+    changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE user_story (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
+    assignee_id     UUID REFERENCES "user"(id) ON DELETE SET NULL, -- responsable de la HU
     role            VARCHAR(255),
     need            TEXT,
     benefit         TEXT,
     story_type      VARCHAR(20), -- 'IA' | 'Tradicional'
     status          VARCHAR(50) NOT NULL DEFAULT 'draft'
+);
+
+CREATE TABLE user_story_history (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    changed_by      UUID NOT NULL REFERENCES "user"(id),
+    field_changed   VARCHAR(100) NOT NULL,
+    old_value       TEXT,
+    new_value       TEXT,
+    changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE story_source (
@@ -119,8 +170,14 @@ CREATE TABLE prioritization (
     priority        INT
 );
 
+CREATE INDEX idx_user_team ON "user"(team_id);
 CREATE INDEX idx_project_member_user ON project_member(user_id);
+CREATE INDEX idx_team_project_project ON team_project(project_id);
+CREATE INDEX idx_agent_config_project ON agent_config(project_id);
 CREATE INDEX idx_source_project ON source(project_id);
 CREATE INDEX idx_epic_project ON epic(project_id);
+CREATE INDEX idx_epic_history_epic ON epic_history(epic_id);
 CREATE INDEX idx_user_story_epic ON user_story(epic_id);
+CREATE INDEX idx_user_story_assignee ON user_story(assignee_id);
+CREATE INDEX idx_user_story_history_story ON user_story_history(story_id);
 CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);

@@ -3,30 +3,44 @@
 %% Digitalizado a partir del diagrama de referencia entregado por el usuario.
 %% Render: https://mermaid.live, o cualquier artifact/documento que soporte fences ```mermaid.
 %%
-%% NOTA (ver database/README.md, sección "Supuestos del ERD"):
-%% - PROJECT_MEMBER y STORY_SOURCE son tablas de unión cuyos atributos no
-%%   eran visibles en la imagen original (recortados) — se completaron con
-%%   el mínimo necesario para que las relaciones dibujadas sean válidas.
-%% - El ajuste 1 (registro de usuario) ya está aplicado en USER.
+%% Historial de ajustes (ver database/README.md, sección "Ajustes aplicados"):
+%% 1. Registro de usuario -> USER gana password_hash, first_name/last_name.
+%% 2. Responsable por HU, equipos, tipo/config de proyecto, agentes de IA,
+%%    historial de cambios en EPIC/USER_STORY.
+%%
+%% NOTA: PROJECT_MEMBER y STORY_SOURCE son tablas de unión cuyos atributos
+%% no eran visibles en la imagen original (recortados) — se completaron con
+%% el mínimo necesario para que las relaciones dibujadas sean válidas.
 
 erDiagram
     PROJECT ||--o{ PROJECT_MEMBER : has
     PROJECT ||--o{ SOURCE : contains
     PROJECT ||--o{ PIPELINE_RUN : executes
     PROJECT ||--o{ EPIC : contains
+    PROJECT ||--o{ AGENT_CONFIG : configures
+    PROJECT ||--o{ TEAM_PROJECT : has
 
     USER ||--o{ PROJECT_MEMBER : is
     PROJECT_MEMBER ||--o{ SOURCE : belongs_to
+
+    TEAM ||--o{ USER : has
+    TEAM ||--o{ TEAM_PROJECT : has
 
     PIPELINE_RUN ||--o{ PIPELINE_STAGE : contains
     PIPELINE_STAGE ||--o{ HITL_VALIDATION : requires
     USER ||--o{ HITL_VALIDATION : performs
 
     EPIC ||--o{ USER_STORY : contains
+    EPIC ||--o{ EPIC_HISTORY : has
+    USER ||--o{ EPIC_HISTORY : changed_by
+
     USER_STORY ||--o{ CLASSIFICATION : has
     USER_STORY ||--o{ ESTIMATION : has
     USER_STORY ||--o{ PRIORITIZATION : has
     USER_STORY ||--o{ STORY_SOURCE : references
+    USER_STORY ||--o{ USER_STORY_HISTORY : has
+    USER ||--o{ USER_STORY : assigned_to
+    USER ||--o{ USER_STORY_HISTORY : changed_by
 
     SOURCE ||--o{ TRANSCRIPTION : generates
     SOURCE ||--o{ STORY_SOURCE : referenced_by
@@ -35,11 +49,14 @@ erDiagram
         uuid id PK
         string name
         string description
+        string project_type "web | mobile | interno | otro"
+        jsonb settings "config general del proyecto"
         datetime created_at
     }
 
     USER {
         uuid id PK
+        uuid team_id FK "nullable"
         string first_name
         string last_name
         string email UK
@@ -48,12 +65,35 @@ erDiagram
         datetime created_at
     }
 
+    TEAM {
+        uuid id PK
+        string name
+        string description
+        datetime created_at
+    }
+
+    TEAM_PROJECT {
+        uuid id PK
+        uuid team_id FK
+        uuid project_id FK
+    }
+
     PROJECT_MEMBER {
         uuid id PK
         uuid project_id FK
         uuid user_id FK
         string role_in_project "inferido: rol dentro del proyecto"
         datetime joined_at
+    }
+
+    AGENT_CONFIG {
+        uuid id PK
+        uuid project_id FK
+        string provider "openai | anthropic | gemini | ..."
+        string model_name
+        text api_key_encrypted "cifrado en la app, nunca texto plano"
+        boolean is_active
+        datetime created_at
     }
 
     SOURCE {
@@ -101,14 +141,35 @@ erDiagram
         text description
     }
 
+    EPIC_HISTORY {
+        uuid id PK
+        uuid epic_id FK
+        uuid changed_by FK "-> USER.id"
+        string field_changed
+        text old_value
+        text new_value
+        datetime changed_at
+    }
+
     USER_STORY {
         uuid id PK
         uuid epic_id FK
+        uuid assignee_id FK "responsable, -> USER.id, nullable"
         string role
         text need
         text benefit
         string story_type
         string status
+    }
+
+    USER_STORY_HISTORY {
+        uuid id PK
+        uuid story_id FK
+        uuid changed_by FK "-> USER.id"
+        string field_changed
+        text old_value
+        text new_value
+        datetime changed_at
     }
 
     STORY_SOURCE {

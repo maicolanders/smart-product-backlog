@@ -39,16 +39,34 @@ Entidades principales:
 
 | Entidad | Propósito |
 | :--- | :--- |
-| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. |
-| `project` / `project_member` | Un proyecto y sus miembros (relación muchos-a-muchos entre `user` y `project`, con rol por proyecto). |
-| `source` / `transcription` | Fuentes cargadas (audio/documento) y su transcripción generada. |
+| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. Pertenece opcionalmente a un `team`. |
+| `team` / `team_project` | Un equipo agrupa usuarios; un equipo puede estar en uno o más proyectos (muchos-a-muchos). |
+| `project` / `project_member` | Un proyecto (con `project_type` y `settings` general) y sus miembros directos (muchos-a-muchos entre `user` y `project`, con rol por proyecto). |
+| `agent_config` | Configuración de conexión a proveedores de IA por proyecto (proveedor, modelo, API key cifrada). |
+| `source` / `transcription` | Fuentes cargadas (audio/documento), su ruta de almacenamiento y la transcripción generada. |
 | `pipeline_run` / `pipeline_stage` | Ejecución del pipeline de 5 etapas y su avance por proyecto. |
 | `hitl_validation` | Registro de validación humana obligatoria por etapa: quién, cuándo, qué cambió. |
-| `epic` / `user_story` | Épicas y las historias de usuario que contienen. |
+| `epic` / `epic_history` | Épicas y su historial de cambios (campo, valor anterior/nuevo, quién y cuándo). |
+| `user_story` / `user_story_history` | Historias de usuario, con responsable (`assignee_id`) y su propio historial de cambios. |
 | `story_source` | Trazabilidad: referencia de cada HU al fragmento de la fuente del que salió. |
 | `classification` | Etiqueta HU-IA / HU-Tradicional de cada historia, con justificación. |
 | `estimation` | Estimación de esfuerzo por HU (método diferenciado si es HU-IA). |
 | `prioritization` | Prioridad calculada por HU según el método configurado (MoSCoW/WSJF/valor-esfuerzo). |
+
+### Ajustes aplicados
+
+**1. Registro de usuario.** `user` gana `password_hash` (bcrypt) y se separa
+`name` en `first_name`/`last_name`; `email` queda `UNIQUE` como login.
+
+**2. Responsable por HU, equipos, configuración de proyecto y agentes de IA.**
+- `user_story.assignee_id` → `user.id`: responsable de la historia (nullable, referencia directamente a `user` igual que `hitl_validation.user_id`, no a `project_member`, para mantener el mismo patrón en todo el esquema).
+- `team` + `user.team_id` (un usuario pertenece a lo sumo un equipo) + `team_project` (un equipo puede estar en 1+ proyectos).
+- `project.project_type` y `project.settings` (JSONB, config general flexible) — `project_type` coincide con el selector "Tipo de proyecto" ya construido en `web/`.
+- `source.storage_path` ya cubría la ruta de archivos cargados por proyecto — no fue necesario ningún cambio ahí.
+- `agent_config`: `provider` (openai/anthropic/gemini/...), `model_name`, `api_key_encrypted`. **La API key se cifra en la capa de aplicación antes de insertarse** (p. ej. Fernet/AES con la clave de cifrado en una variable de entorno, nunca en la base ni en el código) — la columna nunca contiene texto plano.
+- `epic_history` y `user_story_history`: una tabla de historial por entidad (en vez de una tabla polimórfica única) para mantener claves foráneas reales y simples.
+
+**Nota de diseño a confirmar:** ahora hay dos caminos para saber "quién trabaja en este proyecto" — `project_member` (directo) y `team_project` + `user.team_id` (vía equipo). Ambos quedan activos porque el pedido fue aditivo; si prefieres unificarlos (por ejemplo, que la membresía real de proyecto se derive siempre del equipo), dímelo en el próximo ajuste.
 
 ### Supuestos del ERD
 
