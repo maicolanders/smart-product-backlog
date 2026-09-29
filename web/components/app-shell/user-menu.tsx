@@ -6,7 +6,7 @@ import { UserRound, Settings, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { AppUser } from "@/lib/types";
-import { clearSession } from "@/lib/auth/session";
+import { logoutUser } from "@/lib/api/auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,9 +48,10 @@ function UserAvatar({ user, className }: { user: AppUser; className?: string }) 
 function UserMenu({ user }: { user: AppUser }) {
   const router = useRouter();
 
-  function handleLogout() {
-    clearSession();
+  async function handleLogout() {
+    await logoutUser();
     router.push("/login");
+    router.refresh();
   }
 
   return (

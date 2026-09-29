@@ -1,17 +1,11 @@
-"use client";
-
 import { Bell } from "lucide-react";
 
+import type { ApiUser } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { UserMenu } from "@/components/app-shell/user-menu";
-import { useCurrentUser } from "@/lib/auth/use-current-user";
 
-function Topbar() {
-  const { user } = useCurrentUser();
-
-  if (!user) return null;
-
+function Topbar({ user }: { user: ApiUser }) {
   return (
     <header className="flex items-center justify-between gap-3 px-6 py-5 sm:px-10">
       <MobileNav />

@@ -11,7 +11,11 @@ from src.application.use_cases.register_user import RegisterUserUseCase
 from src.domain.exceptions import InvalidCredentialsException, UserAlreadyExistsException
 from src.domain.models.user import User
 from src.infrastructure.security.jwt_service import create_access_token
-from src.presentation.dependencies import get_login_use_case, get_register_use_case
+from src.presentation.dependencies import (
+    get_current_user,
+    get_login_use_case,
+    get_register_use_case,
+)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -56,3 +60,8 @@ async def login(
 
     access_token = create_access_token(subject=str(user.id))
     return TokenResponseDTO(access_token=access_token, user=_to_user_response(user))
+
+
+@router.get("/me", response_model=UserResponseDTO)
+async def me(current_user: User = Depends(get_current_user)):
+    return _to_user_response(current_user)

@@ -9,5 +9,9 @@ class UserRepositoryInterface(ABC):
         pass
 
     @abstractmethod
+    async def get_by_id(self, user_id: str) -> User | None:
+        pass
+
+    @abstractmethod
     async def create(self, user: User) -> User:
         pass

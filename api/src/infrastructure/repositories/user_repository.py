@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +15,18 @@ class SqlAlchemyUserRepository(UserRepositoryInterface):
     async def get_by_email(self, email: str) -> User | None:
         result = await self.session.execute(
             select(UserModel).where(UserModel.email == email)
+        )
+        model = result.scalar_one_or_none()
+        return self._to_domain(model) if model else None
+
+    async def get_by_id(self, user_id: str) -> User | None:
+        try:
+            parsed_id = uuid.UUID(user_id)
+        except (ValueError, AttributeError, TypeError):
+            return None
+
+        result = await self.session.execute(
+            select(UserModel).where(UserModel.id == parsed_id)
         )
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None

@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/password-input";
-import { loginUser, registerUser } from "@/lib/api/auth";
+import { registerUser } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
-import { saveSession } from "@/lib/auth/session";
 
 export type RegisterValues = {
   firstName: string;
@@ -50,16 +49,12 @@ function RegisterForm({
     setSubmitting(true);
 
     try {
+      // /api/auth/register crea la cuenta y ya deja la sesión iniciada
+      // (cookie httpOnly), así que no hace falta un segundo paso de login.
       await registerUser(values);
-      // La cuenta queda creada; iniciamos sesión de inmediato para no
-      // pedirle al usuario que vuelva a escribir sus credenciales.
-      const { access_token, user } = await loginUser({
-        email: values.email,
-        password: values.password,
-      });
-      saveSession(access_token, user);
       onSuccess?.(values);
       router.push("/nuevo-proyecto");
+      router.refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No pudimos crear tu cuenta.");
       setSubmitting(false);

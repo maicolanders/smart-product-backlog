@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/password-input";
 import { loginUser } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
-import { saveSession } from "@/lib/auth/session";
 
 export type LoginValues = {
   email: string;
@@ -35,10 +34,10 @@ function LoginForm({
     setSubmitting(true);
 
     try {
-      const { access_token, user } = await loginUser(values);
-      saveSession(access_token, user);
+      await loginUser(values);
       onSuccess?.(values);
       router.push("/nuevo-proyecto");
+      router.refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No pudimos iniciar sesión.");
       setSubmitting(false);
