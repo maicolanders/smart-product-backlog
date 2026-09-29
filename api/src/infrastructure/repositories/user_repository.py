@@ -34,7 +34,6 @@ class SqlAlchemyUserRepository(UserRepositoryInterface):
     async def create(self, user: User) -> User:
         model = UserModel(
             id=user.id,
-            team_id=user.team_id,
             first_name=user.first_name,
             last_name=user.last_name,
             email=user.email,
@@ -50,7 +49,6 @@ class SqlAlchemyUserRepository(UserRepositoryInterface):
     def _to_domain(model: UserModel) -> User:
         return User(
             id=model.id,
-            team_id=model.team_id,
             first_name=model.first_name,
             last_name=model.last_name,
             email=model.email,

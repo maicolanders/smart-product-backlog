@@ -7,6 +7,9 @@
 %% 1. Registro de usuario -> USER gana password_hash, first_name/last_name.
 %% 2. Responsable por HU, equipos, tipo/config de proyecto, agentes de IA,
 %%    historial de cambios en EPIC/USER_STORY.
+%% 5. TEAM_MEMBER (roles de scrum por equipo) reemplaza a USER.team_id del
+%%    ajuste 2 -- un usuario puede estar en varios equipos. AGENT_CONFIG
+%%    gana base_url (proveedores locales) y api_key_encrypted pasa a nullable.
 %%
 %% NOTA: PROJECT_MEMBER y STORY_SOURCE son tablas de unión cuyos atributos
 %% no eran visibles en la imagen original (recortados) — se completaron con
@@ -23,7 +26,8 @@ erDiagram
     USER ||--o{ PROJECT_MEMBER : is
     PROJECT_MEMBER ||--o{ SOURCE : belongs_to
 
-    TEAM ||--o{ USER : has
+    TEAM ||--o{ TEAM_MEMBER : has
+    USER ||--o{ TEAM_MEMBER : is
     TEAM ||--o{ TEAM_PROJECT : has
 
     PIPELINE_RUN ||--o{ PIPELINE_STAGE : contains
@@ -56,7 +60,6 @@ erDiagram
 
     USER {
         uuid id PK
-        uuid team_id FK "nullable"
         string first_name
         string last_name
         string email UK
@@ -70,6 +73,14 @@ erDiagram
         string name
         string description
         datetime created_at
+    }
+
+    TEAM_MEMBER {
+        uuid id PK
+        uuid team_id FK
+        uuid user_id FK
+        string role "developer | scrum_master | product_owner | stakeholder | other"
+        datetime joined_at
     }
 
     TEAM_PROJECT {
@@ -89,9 +100,10 @@ erDiagram
     AGENT_CONFIG {
         uuid id PK
         uuid project_id FK
-        string provider "openai | anthropic | gemini | ..."
+        string provider "openai | anthropic | gemini | deepseek | ollama | huggingface | otro"
         string model_name
-        text api_key_encrypted "cifrado en la app, nunca texto plano"
+        string base_url "proveedores locales/self-hosted, nullable"
+        text api_key_encrypted "cifrado en la app, nullable (local no siempre requiere)"
         boolean is_active
         datetime created_at
     }
@@ -100,9 +112,11 @@ erDiagram
         uuid id PK
         uuid project_id FK
         uuid uploaded_by FK "inferido: -> PROJECT_MEMBER.id"
-        string type
+        string type "audio | documentos | imagenes | texto"
         string file_name
         string storage_path
+        string status "uploaded -> processed"
+        datetime created_at
     }
 
     TRANSCRIPTION {

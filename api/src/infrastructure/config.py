@@ -12,6 +12,19 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
+    # Ruta local donde se guardan los archivos/audios cargados. En Docker
+    # apunta a un volumen persistente; en el futuro un FileStorageInterface
+    # respaldado por S3 (u otro) puede reemplazar LocalFileStorage sin tocar
+    # los casos de uso que lo consumen.
+    storage_root: str = "./storage"
+    max_upload_size_mb: int = 50
+
+    # Clave Fernet para cifrar api_key en agent_config. El valor por
+    # defecto es SOLO para desarrollo local; en producción se define vía
+    # variable de entorno (genera una con: uv run python -c
+    # "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
+    agent_config_encryption_key: str = "b_OIdozI7ii6h6bEtT9CsA1u31R27ToojdLRsORGRO4="
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
