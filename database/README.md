@@ -30,12 +30,37 @@ database/
 
 ## 📊 Modelo Relacional de Datos
 
-El diseño de la base de datos almacena entidades clave del backlog:
+El modelo completo (ERD) vive en [`schemas/erd.mmd`](./schemas/erd.mmd) (Mermaid,
+editable) y su DDL equivalente en [`schemas/schema.sql`](./schemas/schema.sql)
+(PostgreSQL). **Estos dos archivos son la fuente de verdad** — cualquier
+ajuste al modelo se hace ahí primero, no directamente en migraciones sueltas.
 
-1. **`products` (Productos):** Almacena la información de los proyectos/productos principales.
-2. **`backlog_items` (Historias de Usuario / Tareas):** Registra los elementos del backlog, con atributos como título, descripción, estimación (puntos de historia), prioridad, estado (To Do, In Progress, Done) y fecha de creación.
-3. **`users` (Usuarios):** Información de miembros del equipo, roles (Product Owner, Scrum Master, Developer).
-4. **`tags` / `categories` (Etiquetas):** Clasificación temática para filtrado ágil de elementos.
+Entidades principales:
+
+| Entidad | Propósito |
+| :--- | :--- |
+| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. |
+| `project` / `project_member` | Un proyecto y sus miembros (relación muchos-a-muchos entre `user` y `project`, con rol por proyecto). |
+| `source` / `transcription` | Fuentes cargadas (audio/documento) y su transcripción generada. |
+| `pipeline_run` / `pipeline_stage` | Ejecución del pipeline de 5 etapas y su avance por proyecto. |
+| `hitl_validation` | Registro de validación humana obligatoria por etapa: quién, cuándo, qué cambió. |
+| `epic` / `user_story` | Épicas y las historias de usuario que contienen. |
+| `story_source` | Trazabilidad: referencia de cada HU al fragmento de la fuente del que salió. |
+| `classification` | Etiqueta HU-IA / HU-Tradicional de cada historia, con justificación. |
+| `estimation` | Estimación de esfuerzo por HU (método diferenciado si es HU-IA). |
+| `prioritization` | Prioridad calculada por HU según el método configurado (MoSCoW/WSJF/valor-esfuerzo). |
+
+### Supuestos del ERD
+
+El diagrama original se recibió como imagen; dos tablas de unión tenían sus
+columnas recortadas fuera de la captura, así que se completaron con el
+mínimo necesario para que las relaciones dibujadas fueran válidas:
+
+- **`project_member`**: se asumieron `project_id`, `user_id`, `role_in_project`, `joined_at`.
+- **`story_source`**: se asumió `story_id`, `source_id` y `excerpt` (el fragmento citado, ya que el enunciado del proyecto pide conservar la referencia a la fuente).
+- **`source.uploaded_by`**: no era visible en los atributos de `source` del diagrama original, pero es necesaria para que la relación `belongs_to` hacia `project_member` sea representable; se agregó como FK opcional.
+
+Si alguno de estos tres no coincide con el diseño original, avisa para corregirlo.
 
 ---
 

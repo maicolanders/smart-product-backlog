@@ -1,0 +1,142 @@
+%% Smart Product Backlog — Entity-Relationship Diagram
+%% Fuente de verdad editable del diagrama de base de datos.
+%% Digitalizado a partir del diagrama de referencia entregado por el usuario.
+%% Render: https://mermaid.live, o cualquier artifact/documento que soporte fences ```mermaid.
+%%
+%% NOTA (ver database/README.md, sección "Supuestos del ERD"):
+%% - PROJECT_MEMBER y STORY_SOURCE son tablas de unión cuyos atributos no
+%%   eran visibles en la imagen original (recortados) — se completaron con
+%%   el mínimo necesario para que las relaciones dibujadas sean válidas.
+%% - El ajuste 1 (registro de usuario) ya está aplicado en USER.
+
+erDiagram
+    PROJECT ||--o{ PROJECT_MEMBER : has
+    PROJECT ||--o{ SOURCE : contains
+    PROJECT ||--o{ PIPELINE_RUN : executes
+    PROJECT ||--o{ EPIC : contains
+
+    USER ||--o{ PROJECT_MEMBER : is
+    PROJECT_MEMBER ||--o{ SOURCE : belongs_to
+
+    PIPELINE_RUN ||--o{ PIPELINE_STAGE : contains
+    PIPELINE_STAGE ||--o{ HITL_VALIDATION : requires
+    USER ||--o{ HITL_VALIDATION : performs
+
+    EPIC ||--o{ USER_STORY : contains
+    USER_STORY ||--o{ CLASSIFICATION : has
+    USER_STORY ||--o{ ESTIMATION : has
+    USER_STORY ||--o{ PRIORITIZATION : has
+    USER_STORY ||--o{ STORY_SOURCE : references
+
+    SOURCE ||--o{ TRANSCRIPTION : generates
+    SOURCE ||--o{ STORY_SOURCE : referenced_by
+
+    PROJECT {
+        uuid id PK
+        string name
+        string description
+        datetime created_at
+    }
+
+    USER {
+        uuid id PK
+        string first_name
+        string last_name
+        string email UK
+        string password_hash "bcrypt, nunca texto plano"
+        string role
+        datetime created_at
+    }
+
+    PROJECT_MEMBER {
+        uuid id PK
+        uuid project_id FK
+        uuid user_id FK
+        string role_in_project "inferido: rol dentro del proyecto"
+        datetime joined_at
+    }
+
+    SOURCE {
+        uuid id PK
+        uuid project_id FK
+        uuid uploaded_by FK "inferido: -> PROJECT_MEMBER.id"
+        string type
+        string file_name
+        string storage_path
+    }
+
+    TRANSCRIPTION {
+        uuid id PK
+        uuid source_id FK
+        text content
+    }
+
+    PIPELINE_RUN {
+        uuid id PK
+        uuid project_id FK
+        string status
+        int current_stage
+    }
+
+    PIPELINE_STAGE {
+        uuid id PK
+        uuid run_id FK
+        int stage_number
+        string status
+    }
+
+    HITL_VALIDATION {
+        uuid id PK
+        uuid stage_id FK
+        uuid user_id FK
+        string decision
+        text changes
+        datetime validated_at
+    }
+
+    EPIC {
+        uuid id PK
+        uuid project_id FK
+        string title
+        text description
+    }
+
+    USER_STORY {
+        uuid id PK
+        uuid epic_id FK
+        string role
+        text need
+        text benefit
+        string story_type
+        string status
+    }
+
+    STORY_SOURCE {
+        uuid id PK
+        uuid story_id FK
+        uuid source_id FK
+        text excerpt "inferido: fragmento citado de la fuente"
+    }
+
+    CLASSIFICATION {
+        uuid id PK
+        uuid story_id FK
+        string type
+        text justification
+    }
+
+    ESTIMATION {
+        uuid id PK
+        uuid story_id FK
+        decimal effort
+        decimal uncertainty
+        json factors
+    }
+
+    PRIORITIZATION {
+        uuid id PK
+        uuid story_id FK
+        string method
+        decimal score
+        int priority
+    }
