@@ -66,6 +66,13 @@ Entidades principales:
 - `agent_config`: `provider` (openai/anthropic/gemini/...), `model_name`, `api_key_encrypted`. **La API key se cifra en la capa de aplicación antes de insertarse** (p. ej. Fernet/AES con la clave de cifrado en una variable de entorno, nunca en la base ni en el código) — la columna nunca contiene texto plano.
 - `epic_history` y `user_story_history`: una tabla de historial por entidad (en vez de una tabla polimórfica única) para mantener claves foráneas reales y simples.
 
+**3. Responsable obligatorio desde la etapa 2.** `user_story` gana el
+`CHECK chk_user_story_assignee_by_stage2`: mientras `status = 'draft'`
+(etapa 1, recién generada) `assignee_id` puede ser nulo, pero para
+cualquier otro estado (`classified`, `estimated`, `prioritized`,
+`approved` — etapas 2 en adelante) la base de datos exige que ya tenga
+responsable. Enforcement a nivel de base de datos, no solo de aplicación.
+
 **Nota de diseño a confirmar:** ahora hay dos caminos para saber "quién trabaja en este proyecto" — `project_member` (directo) y `team_project` + `user.team_id` (vía equipo). Ambos quedan activos porque el pedido fue aditivo; si prefieres unificarlos (por ejemplo, que la membresía real de proyecto se derive siempre del equipo), dímelo en el próximo ajuste.
 
 ### Supuestos del ERD

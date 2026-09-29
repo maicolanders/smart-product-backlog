@@ -118,6 +118,10 @@ CREATE TABLE epic_history (
     changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- status recorre las etapas del pipeline: 'draft' (etapa 1, generada) ->
+-- 'classified' (etapa 2) -> 'estimated' (etapa 3) -> 'prioritized' (etapa 4)
+-- -> 'approved' (etapa 5). El CHECK exige responsable asignado desde que
+-- la HU sale de 'draft', es decir, antes de que la etapa 2 la clasifique.
 CREATE TABLE user_story (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
@@ -126,7 +130,9 @@ CREATE TABLE user_story (
     need            TEXT,
     benefit         TEXT,
     story_type      VARCHAR(20), -- 'IA' | 'Tradicional'
-    status          VARCHAR(50) NOT NULL DEFAULT 'draft'
+    status          VARCHAR(50) NOT NULL DEFAULT 'draft',
+    CONSTRAINT chk_user_story_assignee_by_stage2
+        CHECK (status = 'draft' OR assignee_id IS NOT NULL)
 );
 
 CREATE TABLE user_story_history (

@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { UserRound, Settings, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { AppUser } from "@/lib/types";
+import { clearSession } from "@/lib/auth/session";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +46,13 @@ function UserAvatar({ user, className }: { user: AppUser; className?: string }) 
 }
 
 function UserMenu({ user }: { user: AppUser }) {
+  const router = useRouter();
+
+  function handleLogout() {
+    clearSession();
+    router.push("/login");
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-3 rounded-full py-1 pl-1 pr-1 outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:pr-3">
@@ -75,7 +84,7 @@ function UserMenu({ user }: { user: AppUser }) {
           Configuración
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive">
+        <DropdownMenuItem variant="destructive" onClick={handleLogout}>
           <LogOut />
           Cerrar sesión
         </DropdownMenuItem>

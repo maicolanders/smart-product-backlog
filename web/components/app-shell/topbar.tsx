@@ -1,11 +1,17 @@
+"use client";
+
 import { Bell } from "lucide-react";
 
-import type { AppUser } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { useCurrentUser } from "@/lib/auth/use-current-user";
 
-function Topbar({ user }: { user: AppUser }) {
+function Topbar() {
+  const { user } = useCurrentUser();
+
+  if (!user) return null;
+
   return (
     <header className="flex items-center justify-between gap-3 px-6 py-5 sm:px-10">
       <MobileNav />
@@ -18,7 +24,13 @@ function Topbar({ user }: { user: AppUser }) {
         >
           <Bell className="size-4" />
         </Button>
-        <UserMenu user={user} />
+        <UserMenu
+          user={{
+            firstName: user.first_name,
+            lastName: user.last_name,
+            email: user.email,
+          }}
+        />
       </div>
     </header>
   );

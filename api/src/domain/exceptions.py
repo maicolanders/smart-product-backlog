@@ -9,3 +9,11 @@ class EntityNotFoundException(DomainException):
 class BusinessRuleViolationException(DomainException):
     """Raised when a operation violates a core domain business rule."""
     pass
+
+class UserAlreadyExistsException(DomainException):
+    """Raised when registering an email that already has an account."""
+    pass
+
+class InvalidCredentialsException(DomainException):
+    """Raised when login credentials don't match an existing account."""
+    pass

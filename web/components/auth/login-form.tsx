@@ -1,12 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/password-input";
+import { loginUser } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/client";
+import { saveSession } from "@/lib/auth/session";
 
 export type LoginValues = {
   email: string;
@@ -14,21 +18,42 @@ export type LoginValues = {
 };
 
 function LoginForm({
-  onSubmit,
+  onSuccess,
 }: {
-  onSubmit?: (values: LoginValues) => void;
+  onSuccess?: (values: LoginValues) => void;
 }) {
+  const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
   const [values, setValues] = useState<LoginValues>({ email: "", password: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit?.(values);
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const { access_token, user } = await loginUser(values);
+      saveSession(access_token, user);
+      onSuccess?.(values);
+      router.push("/nuevo-proyecto");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "No pudimos iniciar sesión.");
+      setSubmitting(false);
+    }
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {error && (
+        <div className="flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <Label htmlFor={emailId}>Correo electrónico</Label>
         <Input
@@ -61,9 +86,9 @@ function LoginForm({
         />
       </div>
 
-      <Button type="submit" size="lg" className="mt-2">
-        Iniciar sesión
-        <ArrowRight />
+      <Button type="submit" size="lg" className="mt-2" disabled={submitting}>
+        {submitting ? "Ingresando..." : "Iniciar sesión"}
+        {!submitting && <ArrowRight />}
       </Button>
     </form>
   );

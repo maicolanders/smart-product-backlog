@@ -1,0 +1,7 @@
+# Base de datos (PostgreSQL) — build context: raíz del repo
+# Se auto-inicializa con database/schemas/schema.sql en el primer arranque
+# (Postgres solo ejecuta /docker-entrypoint-initdb.d/ cuando el volumen de
+# datos está vacío; si necesitas re-aplicar el esquema, borra el volumen).
+FROM postgres:16-alpine
+
+COPY database/schemas/schema.sql /docker-entrypoint-initdb.d/01-schema.sql

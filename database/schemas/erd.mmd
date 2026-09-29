@@ -154,12 +154,12 @@ erDiagram
     USER_STORY {
         uuid id PK
         uuid epic_id FK
-        uuid assignee_id FK "responsable, -> USER.id, nullable"
+        uuid assignee_id FK "responsable, -> USER.id, requerido desde etapa 2"
         string role
         text need
         text benefit
         string story_type
-        string status
+        string status "draft en etapa 1; CHECK exige assignee_id fuera de draft"
     }
 
     USER_STORY_HISTORY {
