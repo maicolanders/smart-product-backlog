@@ -16,3 +16,21 @@ class ProjectResponseDTO(BaseModel):
     description: str | None
     project_type: str | None
     created_at: datetime
+
+
+class ProjectListItemResponseDTO(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    project_type: str | None
+    created_at: datetime
+    member_count: int
+    source_count: int
+    my_role: str
+
+
+class ProjectListResponseDTO(BaseModel):
+    items: list[ProjectListItemResponseDTO]
+    total: int
+    page: int
+    page_size: int

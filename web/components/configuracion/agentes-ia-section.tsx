@@ -46,10 +46,10 @@ function AgentesIaSection() {
   const isLocalProvider = LOCAL_AGENT_PROVIDERS.has(provider);
 
   useEffect(() => {
-    listMyProjects()
-      .then((data) => {
-        setProjects(data);
-        if (data.length > 0) setSelectedProjectId(data[0].id);
+    listMyProjects({ pageSize: 100 })
+      .then(({ items }) => {
+        setProjects(items);
+        if (items.length > 0) setSelectedProjectId(items[0].id);
       })
       .catch(() => setLoadError("No pudimos cargar tus proyectos."))
       .finally(() => setIsLoadingProjects(false));

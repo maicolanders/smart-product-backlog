@@ -1,12 +1,17 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from src.application.dtos.agent_config import (
     AgentConfigResponseDTO,
     CreateAgentConfigRequestDTO,
 )
-from src.application.dtos.project import CreateProjectRequestDTO, ProjectResponseDTO
+from src.application.dtos.project import (
+    CreateProjectRequestDTO,
+    ProjectListItemResponseDTO,
+    ProjectListResponseDTO,
+    ProjectResponseDTO,
+)
 from src.application.dtos.source import SourceResponseDTO, SourceType
 from src.application.use_cases.create_agent_config import CreateAgentConfigUseCase
 from src.application.use_cases.create_project import CreateProjectUseCase
@@ -45,6 +50,21 @@ def _to_project_response(project: Project) -> ProjectResponseDTO:
     )
 
 
+def _to_project_list_item(
+    project: Project, member_count: int, source_count: int, my_role: str
+) -> ProjectListItemResponseDTO:
+    return ProjectListItemResponseDTO(
+        id=str(project.id),
+        name=project.name,
+        description=project.description,
+        project_type=project.project_type,
+        created_at=project.created_at,
+        member_count=member_count,
+        source_count=source_count,
+        my_role=my_role,
+    )
+
+
 def _to_source_response(source: Source) -> SourceResponseDTO:
     return SourceResponseDTO(
         id=str(source.id),
@@ -69,13 +89,23 @@ def _to_agent_config_response(config: AgentConfig) -> AgentConfigResponseDTO:
     )
 
 
-@router.get("", response_model=list[ProjectResponseDTO])
+@router.get("", response_model=ProjectListResponseDTO)
 async def list_my_projects(
+    search: str | None = Query(default=None, max_length=200),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
     current_user: User = Depends(get_current_user),
     use_case: ListMyProjectsUseCase = Depends(get_list_my_projects_use_case),
 ):
-    projects = await use_case.execute(current_user.id)
-    return [_to_project_response(project) for project in projects]
+    rows, total = await use_case.execute(
+        current_user.id, search=search, page=page, page_size=page_size
+    )
+    return ProjectListResponseDTO(
+        items=[_to_project_list_item(*row) for row in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post("", response_model=ProjectResponseDTO, status_code=status.HTTP_201_CREATED)

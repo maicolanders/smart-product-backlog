@@ -24,16 +24,20 @@ export async function POST(request: Request) {
   return NextResponse.json(data, { status: backendResponse.status });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ detail: "No autenticado" }, { status: 401 });
   }
 
-  const backendResponse = await fetch(`${API_INTERNAL_URL}/api/v1/projects`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
+  const search = new URL(request.url).searchParams;
+  const backendResponse = await fetch(
+    `${API_INTERNAL_URL}/api/v1/projects?${search.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    }
+  );
 
   const data = await backendResponse.json();
   return NextResponse.json(data, { status: backendResponse.status });

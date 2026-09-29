@@ -13,5 +13,13 @@ class ProjectRepositoryInterface(ABC):
         pass
 
     @abstractmethod
-    async def list_by_user(self, user_id: str) -> list[Project]:
+    async def list_by_user(
+        self,
+        user_id: str,
+        search: str | None = None,
+        page: int = 1,
+        page_size: int = 10,
+    ) -> tuple[list[tuple[Project, int, int, str]], int]:
+        """Devuelve (filas, total). Cada fila es
+        (project, member_count, source_count, rol del usuario en el proyecto)."""
         pass
