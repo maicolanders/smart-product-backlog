@@ -1,3 +1,4 @@
+name: smart-product-backlog
 services:
   database:
     build:
@@ -13,7 +14,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-smart_backlog_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-smart_backlog_db}" ]
       interval: 5s
       timeout: 5s
       retries: 10
