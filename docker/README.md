@@ -129,9 +129,14 @@ JWT_ALGORITHM=HS256
 JWT_EXPIRE_MINUTES=60
 
 CORS_ORIGINS=http://localhost:3000
+
+AGENT_CONFIG_ENCRYPTION_KEY=changeme-generate-a-fernet-key
+
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-`JWT_SECRET_KEY` no tiene un valor real por defecto a propósito — el
-servicio `api` rehúsa arrancar sin él (ver `docker-compose.yml`). Genera
-uno con `openssl rand -hex 32`.
+`JWT_SECRET_KEY` y `AGENT_CONFIG_ENCRYPTION_KEY` no tienen un valor real
+por defecto a propósito — el servicio `api` rehúsa arrancar sin ellos (ver
+`docker-compose.yml`). Genera `JWT_SECRET_KEY` con `openssl rand -hex 32`
+y `AGENT_CONFIG_ENCRYPTION_KEY` con
+`uv run --project api python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.

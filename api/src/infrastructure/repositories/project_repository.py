@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.models.project import Project
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
+from src.infrastructure.database.models.project_member_model import ProjectMemberModel
 from src.infrastructure.database.models.project_model import ProjectModel
 
 
@@ -36,6 +37,20 @@ class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
         )
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
+
+    async def list_by_user(self, user_id: str) -> list[Project]:
+        try:
+            parsed_id = uuid.UUID(user_id)
+        except (ValueError, AttributeError, TypeError):
+            return []
+
+        result = await self.session.execute(
+            select(ProjectModel)
+            .join(ProjectMemberModel, ProjectMemberModel.project_id == ProjectModel.id)
+            .where(ProjectMemberModel.user_id == parsed_id)
+            .order_by(ProjectModel.created_at.desc())
+        )
+        return [self._to_domain(model) for model in result.scalars().all()]
 
     @staticmethod
     def _to_domain(model: ProjectModel) -> Project:

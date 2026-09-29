@@ -31,6 +31,7 @@ import {
   type ApiSource,
   type SourceType,
 } from "@/lib/api/projects";
+import { listMyTeams, type ApiTeam } from "@/lib/api/teams";
 import { ApiError } from "@/lib/api/client";
 
 const sourceTypes: {
@@ -108,6 +109,8 @@ function NewProjectForm() {
   const [projectName, setProjectName] = useState("");
   const [projectType, setProjectType] = useState("");
   const [description, setDescription] = useState("");
+  const [teamId, setTeamId] = useState("");
+  const [teams, setTeams] = useState<ApiTeam[]>([]);
 
   const [selectedCategory, setSelectedCategory] = useState<SourceType>("documentos");
   const [noteText, setNoteText] = useState("");
@@ -127,6 +130,16 @@ function NewProjectForm() {
       .catch(() => setError("No pudimos cargar el historial de este proyecto."));
   }, [projectIdFromUrl]);
 
+  useEffect(() => {
+    if (projectId) return;
+    listMyTeams()
+      .then(setTeams)
+      .catch(() => {
+        // La selección de equipo es opcional; si falla la carga simplemente
+        // no se muestra la lista, sin bloquear la creación del proyecto.
+      });
+  }, [projectId]);
+
   async function ensureProject(): Promise<string> {
     if (projectId) return projectId;
 
@@ -136,6 +149,7 @@ function NewProjectForm() {
         name: projectName,
         description: description || undefined,
         project_type: projectType || undefined,
+        team_id: teamId || undefined,
       });
       setProjectId(project.id);
       router.replace(`/nuevo-proyecto?proyecto=${project.id}`);
@@ -284,6 +298,25 @@ function NewProjectForm() {
               <option value="otro">Otro</option>
             </select>
           </div>
+          {teams.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="project-team">Equipo (opcional)</Label>
+              <select
+                id="project-team"
+                value={teamId}
+                disabled={!!projectId}
+                onChange={(e) => setTeamId(e.target.value)}
+                className="h-11 rounded-sm border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="">Sin equipo</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 flex flex-col gap-2">

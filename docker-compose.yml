@@ -34,6 +34,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       STORAGE_ROOT: /app/storage
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
+      AGENT_CONFIG_ENCRYPTION_KEY: ${AGENT_CONFIG_ENCRYPTION_KEY:?Define AGENT_CONFIG_ENCRYPTION_KEY en tu .env — ver .env.example}
     ports:
       - "8000:8000"
     volumes:

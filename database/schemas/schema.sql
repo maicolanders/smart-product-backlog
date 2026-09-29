@@ -15,7 +15,6 @@ CREATE TABLE team (
 
 CREATE TABLE "user" (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    team_id         UUID REFERENCES team(id) ON DELETE SET NULL,
     first_name      VARCHAR(100) NOT NULL,
     last_name       VARCHAR(100) NOT NULL,
     email           VARCHAR(255) NOT NULL UNIQUE,
@@ -40,6 +39,20 @@ CREATE TABLE team_project (
     UNIQUE (team_id, project_id)
 );
 
+-- role: rol scrum del miembro dentro del equipo ('developer' | 'scrum_master'
+-- | 'product_owner' | 'stakeholder' | 'other'). Un usuario puede estar en
+-- varios equipos (a diferencia del user.team_id de un ajuste anterior, que
+-- este reemplaza: un solo equipo por usuario no alcanzaba para modelar
+-- roles de scrum por equipo).
+CREATE TABLE team_member (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id         UUID NOT NULL REFERENCES team(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    role            VARCHAR(30) NOT NULL DEFAULT 'developer',
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (team_id, user_id)
+);
+
 CREATE TABLE project_member (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
@@ -50,14 +63,17 @@ CREATE TABLE project_member (
 );
 
 -- Credenciales de proveedores de IA por proyecto. api_key_encrypted se
--- cifra en la capa de aplicación (p. ej. Fernet/AES con clave en variable
--- de entorno) antes de insertarse; jamás se guarda en texto plano.
+-- cifra en la capa de aplicación (Fernet, clave en variable de entorno)
+-- antes de insertarse; jamás se guarda en texto plano. base_url es para
+-- proveedores locales/self-hosted (Ollama, HuggingFace TGI, etc.), que
+-- normalmente no requieren api_key.
 CREATE TABLE agent_config (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
-    provider            VARCHAR(50) NOT NULL, -- 'openai' | 'anthropic' | 'gemini' | ...
+    provider            VARCHAR(50) NOT NULL, -- 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'ollama' | 'huggingface' | 'otro'
     model_name          VARCHAR(100),
-    api_key_encrypted   TEXT NOT NULL,
+    base_url            VARCHAR(500), -- proveedores locales/self-hosted (Ollama, HF, etc.)
+    api_key_encrypted   TEXT, -- nulo para proveedores locales sin key
     is_active           BOOLEAN NOT NULL DEFAULT true,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -181,9 +197,9 @@ CREATE TABLE prioritization (
     priority        INT
 );
 
-CREATE INDEX idx_user_team ON "user"(team_id);
 CREATE INDEX idx_project_member_user ON project_member(user_id);
 CREATE INDEX idx_team_project_project ON team_project(project_id);
+CREATE INDEX idx_team_member_user ON team_member(user_id);
 CREATE INDEX idx_agent_config_project ON agent_config(project_id);
 CREATE INDEX idx_source_project ON source(project_id);
 CREATE INDEX idx_epic_project ON epic(project_id);

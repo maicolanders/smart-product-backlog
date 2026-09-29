@@ -11,3 +11,7 @@ class ProjectRepositoryInterface(ABC):
     @abstractmethod
     async def get_by_id(self, project_id: str) -> Project | None:
         pass
+
+    @abstractmethod
+    async def list_by_user(self, user_id: str) -> list[Project]:
+        pass

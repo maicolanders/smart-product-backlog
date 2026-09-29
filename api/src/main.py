@@ -5,6 +5,8 @@ from src.infrastructure.config import settings
 from src.presentation.api.v1.auth import router as auth_router
 from src.presentation.api.v1.health import router as health_router
 from src.presentation.api.v1.projects import router as projects_router
+from src.presentation.api.v1.teams import router as teams_router
+from src.presentation.api.v1.users import router as users_router
 
 app = FastAPI(
     title="Smart Product Backlog API",
@@ -24,6 +26,8 @@ app.add_middleware(
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
+app.include_router(teams_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():

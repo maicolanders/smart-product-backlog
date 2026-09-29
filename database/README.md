@@ -39,10 +39,11 @@ Entidades principales:
 
 | Entidad | Propósito |
 | :--- | :--- |
-| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. Pertenece opcionalmente a un `team`. |
-| `team` / `team_project` | Un equipo agrupa usuarios; un equipo puede estar en uno o más proyectos (muchos-a-muchos). |
+| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. |
+| `team` / `team_member` | Un equipo y sus miembros, cada uno con un rol de scrum (`developer`/`scrum_master`/`product_owner`/...). Un usuario puede pertenecer a varios equipos. |
+| `team_project` | Un equipo puede estar asignado a uno o más proyectos (muchos-a-muchos). |
 | `project` / `project_member` | Un proyecto (con `project_type` y `settings` general) y sus miembros directos (muchos-a-muchos entre `user` y `project`, con rol por proyecto). |
-| `agent_config` | Configuración de conexión a proveedores de IA por proyecto (proveedor, modelo, API key cifrada). |
+| `agent_config` | Configuración de conexión a proveedores de IA por proyecto: proveedor (OpenAI/Claude/Gemini/DeepSeek/Ollama/HuggingFace/otro), modelo, `base_url` (proveedores locales) y API key cifrada. |
 | `source` / `transcription` | Fuentes cargadas (audio/documento), su ruta de almacenamiento y la transcripción generada. |
 | `pipeline_run` / `pipeline_stage` | Ejecución del pipeline de 5 etapas y su avance por proyecto. |
 | `hitl_validation` | Registro de validación humana obligatoria por etapa: quién, cuándo, qué cambió. |
@@ -80,7 +81,28 @@ queda disponible (`uploaded`) para retomarla después desde el historial del
 proyecto; una vez incluida en un análisis pasa a `processed` y deja de
 ofrecerse para volver a seleccionarla.
 
-**Nota de diseño a confirmar:** ahora hay dos caminos para saber "quién trabaja en este proyecto" — `project_member` (directo) y `team_project` + `user.team_id` (vía equipo). Ambos quedan activos porque el pedido fue aditivo; si prefieres unificarlos (por ejemplo, que la membresía real de proyecto se derive siempre del equipo), dímelo en el próximo ajuste.
+**5. Equipos con roles de scrum, asignación de equipo a proyecto y
+proveedores de IA locales.**
+- `team_member` (nueva): reemplaza a `user.team_id` del ajuste 2, que
+  quedaba corto — solo permitía **un** equipo por usuario y no tenía dónde
+  guardar un rol. Resuelve la nota de diseño abierta desde entonces: la
+  membresía de proyecto real puede derivarse de aquí (un dev en varios
+  equipos, cada membresía con su propio rol scrum: `developer`,
+  `scrum_master`, `product_owner`, `stakeholder`, `other`). `user.team_id`
+  y su índice se eliminan.
+- Al crear un proyecto seleccionando un equipo, el backend crea
+  `team_project` y además da de alta como `project_member` a cada
+  `team_member` de ese equipo, copiando su rol como `role_in_project`
+  inicial (queda editable por proyecto después, tal como se pidió: "en
+  cada proyecto el usuario puede tener roles distintos"). `project_member`
+  directo sigue existiendo para agregar gente fuera del equipo asignado.
+- Búsqueda/alta de miembros de equipo por correo: usa `user.email` (ya
+  `UNIQUE`), sin tabla nueva.
+- `agent_config` gana `base_url` (nullable) para proveedores locales o
+  self-hosted (Ollama, HuggingFace, etc.) que se conectan por URL en vez
+  de API key; `api_key_encrypted` pasa a nullable porque esos proveedores
+  normalmente no la requieren. `provider` admite ahora también
+  `deepseek`, `ollama`, `huggingface`.
 
 ### Supuestos del ERD
 

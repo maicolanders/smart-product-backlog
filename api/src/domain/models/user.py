@@ -12,4 +12,3 @@ class User:
     password_hash: str
     role: str
     created_at: datetime
-    team_id: UUID | None = None

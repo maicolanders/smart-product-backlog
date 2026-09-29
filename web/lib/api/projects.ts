@@ -31,6 +31,7 @@ export type CreateProjectPayload = {
   name?: string;
   description?: string;
   project_type?: string;
+  team_id?: string;
 };
 
 export async function createProject(payload: CreateProjectPayload): Promise<ApiProject> {
@@ -42,6 +43,75 @@ export async function createProject(payload: CreateProjectPayload): Promise<ApiP
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(errorMessage(data), response.status);
   return data as ApiProject;
+}
+
+export async function listMyProjects(): Promise<ApiProject[]> {
+  const response = await fetch("/api/projects", { cache: "no-store" });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(errorMessage(data), response.status);
+  return data as ApiProject[];
+}
+
+export type AgentProvider =
+  | "openai"
+  | "anthropic"
+  | "gemini"
+  | "deepseek"
+  | "ollama"
+  | "huggingface"
+  | "otro";
+
+export const LOCAL_AGENT_PROVIDERS = new Set<AgentProvider>(["ollama", "huggingface"]);
+
+export const agentProviderLabels: Record<AgentProvider, string> = {
+  openai: "OpenAI",
+  anthropic: "Claude (Anthropic)",
+  gemini: "Google Gemini",
+  deepseek: "DeepSeek",
+  ollama: "Ollama (local)",
+  huggingface: "Hugging Face (local)",
+  otro: "Otro",
+};
+
+export type ApiAgentConfig = {
+  id: string;
+  project_id: string;
+  provider: AgentProvider;
+  model_name: string | null;
+  base_url: string | null;
+  has_api_key: boolean;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type CreateAgentConfigPayload = {
+  provider: AgentProvider;
+  model_name?: string;
+  base_url?: string;
+  api_key?: string;
+};
+
+export async function createAgentConfig(
+  projectId: string,
+  payload: CreateAgentConfigPayload
+): Promise<ApiAgentConfig> {
+  const response = await fetch(`/api/projects/${projectId}/agent-configs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(errorMessage(data), response.status);
+  return data as ApiAgentConfig;
+}
+
+export async function listAgentConfigs(projectId: string): Promise<ApiAgentConfig[]> {
+  const response = await fetch(`/api/projects/${projectId}/agent-configs`, {
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(errorMessage(data), response.status);
+  return data as ApiAgentConfig[];
 }
 
 export async function uploadSource(

@@ -7,6 +7,7 @@ class CreateProjectRequestDTO(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     description: str | None = None
     project_type: str | None = Field(default=None, max_length=50)
+    team_id: str | None = None
 
 
 class ProjectResponseDTO(BaseModel):

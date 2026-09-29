@@ -2,19 +2,30 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
+from src.application.dtos.agent_config import (
+    AgentConfigResponseDTO,
+    CreateAgentConfigRequestDTO,
+)
 from src.application.dtos.project import CreateProjectRequestDTO, ProjectResponseDTO
 from src.application.dtos.source import SourceResponseDTO, SourceType
+from src.application.use_cases.create_agent_config import CreateAgentConfigUseCase
 from src.application.use_cases.create_project import CreateProjectUseCase
+from src.application.use_cases.list_agent_configs import ListAgentConfigsUseCase
+from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
 from src.domain.exceptions import EntityNotFoundException
+from src.domain.models.agent_config import AgentConfig
 from src.domain.models.project import Project
 from src.domain.models.source import Source
 from src.domain.models.user import User
 from src.infrastructure.config import settings
 from src.presentation.dependencies import (
+    get_create_agent_config_use_case,
     get_create_project_use_case,
     get_current_user,
+    get_list_agent_configs_use_case,
+    get_list_my_projects_use_case,
     get_list_project_sources_use_case,
     get_upload_source_use_case,
 )
@@ -45,18 +56,47 @@ def _to_source_response(source: Source) -> SourceResponseDTO:
     )
 
 
+def _to_agent_config_response(config: AgentConfig) -> AgentConfigResponseDTO:
+    return AgentConfigResponseDTO(
+        id=str(config.id),
+        project_id=str(config.project_id),
+        provider=config.provider,
+        model_name=config.model_name,
+        base_url=config.base_url,
+        has_api_key=bool(config.api_key_encrypted),
+        is_active=config.is_active,
+        created_at=config.created_at,
+    )
+
+
+@router.get("", response_model=list[ProjectResponseDTO])
+async def list_my_projects(
+    current_user: User = Depends(get_current_user),
+    use_case: ListMyProjectsUseCase = Depends(get_list_my_projects_use_case),
+):
+    projects = await use_case.execute(current_user.id)
+    return [_to_project_response(project) for project in projects]
+
+
 @router.post("", response_model=ProjectResponseDTO, status_code=status.HTTP_201_CREATED)
 async def create_project(
     payload: CreateProjectRequestDTO,
     current_user: User = Depends(get_current_user),
     use_case: CreateProjectUseCase = Depends(get_create_project_use_case),
 ):
-    project = await use_case.execute(
-        created_by_user_id=current_user.id,
-        name=payload.name,
-        description=payload.description,
-        project_type=payload.project_type,
-    )
+    try:
+        project = await use_case.execute(
+            created_by_user_id=current_user.id,
+            name=payload.name,
+            description=payload.description,
+            project_type=payload.project_type,
+            team_id=UUID(payload.team_id) if payload.team_id else None,
+        )
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
     return _to_project_response(project)
 
 
@@ -113,3 +153,46 @@ async def list_sources(
         ) from exc
 
     return [_to_source_response(source) for source in sources]
+
+
+@router.post(
+    "/{project_id}/agent-configs",
+    response_model=AgentConfigResponseDTO,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_agent_config(
+    project_id: UUID,
+    payload: CreateAgentConfigRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: CreateAgentConfigUseCase = Depends(get_create_agent_config_use_case),
+):
+    try:
+        config = await use_case.execute(
+            project_id=project_id,
+            provider=payload.provider,
+            model_name=payload.model_name,
+            base_url=payload.base_url,
+            api_key=payload.api_key,
+        )
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
+    return _to_agent_config_response(config)
+
+
+@router.get("/{project_id}/agent-configs", response_model=list[AgentConfigResponseDTO])
+async def list_agent_configs(
+    project_id: UUID,
+    current_user: User = Depends(get_current_user),
+    use_case: ListAgentConfigsUseCase = Depends(get_list_agent_configs_use_case),
+):
+    try:
+        configs = await use_case.execute(project_id)
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
+    return [_to_agent_config_response(config) for config in configs]
