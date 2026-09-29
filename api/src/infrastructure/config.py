@@ -12,6 +12,13 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
+    # Ruta local donde se guardan los archivos/audios cargados. En Docker
+    # apunta a un volumen persistente; en el futuro un FileStorageInterface
+    # respaldado por S3 (u otro) puede reemplazar LocalFileStorage sin tocar
+    # los casos de uso que lo consumen.
+    storage_root: str = "./storage"
+    max_upload_size_mb: int = 50
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

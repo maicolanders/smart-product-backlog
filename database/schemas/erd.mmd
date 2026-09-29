@@ -100,9 +100,11 @@ erDiagram
         uuid id PK
         uuid project_id FK
         uuid uploaded_by FK "inferido: -> PROJECT_MEMBER.id"
-        string type
+        string type "audio | documentos | imagenes | texto"
         string file_name
         string storage_path
+        string status "uploaded -> processed"
+        datetime created_at
     }
 
     TRANSCRIPTION {

@@ -62,13 +62,18 @@ CREATE TABLE agent_config (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- status: 'uploaded' (cargada, disponible para analizar) -> 'processed'
+-- (ya incluida en un análisis con IA). Permite reutilizar una fuente
+-- cargada en una sesión anterior que no se llegó a analizar.
 CREATE TABLE source (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
     uploaded_by     UUID REFERENCES project_member(id) ON DELETE SET NULL,
-    type            VARCHAR(50) NOT NULL,
+    type            VARCHAR(50) NOT NULL, -- 'audio' | 'documentos' | 'imagenes' | 'texto'
     file_name       VARCHAR(255),
-    storage_path    VARCHAR(500)
+    storage_path    VARCHAR(500),
+    status          VARCHAR(20) NOT NULL DEFAULT 'uploaded',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE transcription (

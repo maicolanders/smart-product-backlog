@@ -5,7 +5,16 @@ nombre de tabla entre modelos (p. ej. user.team_id -> team.id), incluso
 cuando un módulo no importa el otro modelo directamente.
 """
 
+from src.infrastructure.database.models.project_member_model import ProjectMemberModel
+from src.infrastructure.database.models.project_model import ProjectModel
+from src.infrastructure.database.models.source_model import SourceModel
 from src.infrastructure.database.models.team_model import TeamModel
 from src.infrastructure.database.models.user_model import UserModel
 
-__all__ = ["TeamModel", "UserModel"]
+__all__ = [
+    "ProjectMemberModel",
+    "ProjectModel",
+    "SourceModel",
+    "TeamModel",
+    "UserModel",
+]

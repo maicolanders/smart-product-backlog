@@ -73,6 +73,13 @@ cualquier otro estado (`classified`, `estimated`, `prioritized`,
 `approved` — etapas 2 en adelante) la base de datos exige que ya tenga
 responsable. Enforcement a nivel de base de datos, no solo de aplicación.
 
+**4. Estado de las fuentes (carga de archivos / grabación de audio).**
+`source` gana `status` (`'uploaded'` por defecto -> `'processed'`) y
+`created_at`. Una fuente cargada en una sesión que no alcanzó a analizarse
+queda disponible (`uploaded`) para retomarla después desde el historial del
+proyecto; una vez incluida en un análisis pasa a `processed` y deja de
+ofrecerse para volver a seleccionarla.
+
 **Nota de diseño a confirmar:** ahora hay dos caminos para saber "quién trabaja en este proyecto" — `project_member` (directo) y `team_project` + `user.team_id` (vía equipo). Ambos quedan activos porque el pedido fue aditivo; si prefieres unificarlos (por ejemplo, que la membresía real de proyecto se derive siempre del equipo), dímelo en el próximo ajuste.
 
 ### Supuestos del ERD

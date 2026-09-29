@@ -32,8 +32,12 @@ services:
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      STORAGE_ROOT: /app/storage
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
     ports:
       - "8000:8000"
+    volumes:
+      - api_storage:/app/storage
     depends_on:
       database:
         condition: service_healthy
@@ -63,3 +67,4 @@ networks:
 
 volumes:
   postgres_data:
+  api_storage:

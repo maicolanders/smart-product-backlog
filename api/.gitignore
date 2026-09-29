@@ -22,3 +22,6 @@ htmlcov/
 
 # Logs
 *.log
+
+# Archivos/audios cargados por los usuarios (almacenamiento local de desarrollo)
+storage/
