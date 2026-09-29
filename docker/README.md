@@ -14,14 +14,20 @@ El módulo `docker` contiene la infraestructura de contenedores para compilar, e
 
 ## 📁 Estructura del Módulo Docker
 
+`docker-compose.yml` y `.env.example` viven en la **raíz del repo** (no
+dentro de `docker/`), porque `docker compose up` se ejecuta desde ahí según
+`AGENTS.md`. `docker/` solo contiene los Dockerfiles, referenciados desde
+el compose con rutas relativas:
+
 ```text
-docker/
-├── Dockerfile.web      # Dockerfile multi-stage para el Frontend (Next.js)
-├── Dockerfile.api      # Dockerfile optimizado para el Backend (FastAPI + uv)
-├── docker-compose.yml  # Orquestación de servicios en entorno local/desarrollo
-├── docker-compose.prod.yml # Orquestación optimizada para entorno de producción
-├── .env.example        # Plantilla de variables de entorno para Docker
-└── README.md           # Documentación técnica de Docker (este archivo)
+smart-product-backlog/
+├── docker-compose.yml   # Orquestación de los 3 servicios (raíz, no aquí)
+├── .env.example         # Plantilla de variables de entorno (raíz, no aquí)
+└── docker/
+    ├── Dockerfile.web       # Multi-stage para el Frontend (Next.js, output standalone)
+    ├── Dockerfile.api       # Backend (FastAPI + uv)
+    ├── Dockerfile.postgres  # Postgres 16 Alpine + auto-init con database/schemas/schema.sql
+    └── README.md            # Documentación técnica de Docker (este archivo)
 ```
 
 ---
@@ -60,6 +66,9 @@ Docker Compose coordina 3 servicios principales conectados mediante una red virt
 ---
 
 ## 🚀 Comandos Principales
+
+Todos los comandos de esta sección se ejecutan desde la **raíz del repo**
+(ahí vive `docker-compose.yml`), no desde `docker/`.
 
 ### 1. Iniciar todos los servicios
 Para levantar la aplicación completa (Frontend, Backend y Base de Datos) en segundo plano:
@@ -106,7 +115,8 @@ docker compose down -v
 
 ## 🔑 Variables de Entorno en Docker
 
-Crea un archivo `.env` en la raíz del proyecto basándote en `.env.example`:
+Crea un archivo `.env` en la raíz del proyecto basándote en
+[`.env.example`](../.env.example):
 
 ```env
 POSTGRES_USER=postgres
@@ -114,5 +124,14 @@ POSTGRES_PASSWORD=postgres_password
 POSTGRES_DB=smart_backlog_db
 DATABASE_URL=postgresql+asyncpg://postgres:postgres_password@database:5432/smart_backlog_db
 
+JWT_SECRET_KEY=changeme-generate-a-long-random-secret
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTES=60
+
+CORS_ORIGINS=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
+
+`JWT_SECRET_KEY` no tiene un valor real por defecto a propósito — el
+servicio `api` rehúsa arrancar sin él (ver `docker-compose.yml`). Genera
+uno con `openssl rand -hex 32`.

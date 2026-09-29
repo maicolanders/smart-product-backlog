@@ -1,0 +1,189 @@
+-- Smart Product Backlog — esquema relacional (PostgreSQL)
+-- Generado a partir de database/schemas/erd.mmd — mantener ambos sincronizados.
+-- Los ajustes al modelo se aplican aquí y se reflejan como migraciones de
+-- Alembic (database/migrations/) cuando el backend implemente los modelos
+-- ORM en api/src/infrastructure/database/models/.
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE team (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name            VARCHAR(200) NOT NULL,
+    description     TEXT,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE "user" (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id         UUID REFERENCES team(id) ON DELETE SET NULL,
+    first_name      VARCHAR(100) NOT NULL,
+    last_name       VARCHAR(100) NOT NULL,
+    email           VARCHAR(255) NOT NULL UNIQUE,
+    password_hash   VARCHAR(255) NOT NULL, -- hash bcrypt, nunca texto plano
+    role            VARCHAR(50)  NOT NULL DEFAULT 'member',
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE project (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name            VARCHAR(200) NOT NULL,
+    description     TEXT,
+    project_type    VARCHAR(50), -- 'web' | 'mobile' | 'interno' | 'otro'
+    settings        JSONB NOT NULL DEFAULT '{}', -- configuración general del proyecto
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE team_project (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id         UUID NOT NULL REFERENCES team(id) ON DELETE CASCADE,
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    UNIQUE (team_id, project_id)
+);
+
+CREATE TABLE project_member (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    role_in_project VARCHAR(50) NOT NULL DEFAULT 'member',
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (project_id, user_id)
+);
+
+-- Credenciales de proveedores de IA por proyecto. api_key_encrypted se
+-- cifra en la capa de aplicación (p. ej. Fernet/AES con clave en variable
+-- de entorno) antes de insertarse; jamás se guarda en texto plano.
+CREATE TABLE agent_config (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    provider            VARCHAR(50) NOT NULL, -- 'openai' | 'anthropic' | 'gemini' | ...
+    model_name          VARCHAR(100),
+    api_key_encrypted   TEXT NOT NULL,
+    is_active           BOOLEAN NOT NULL DEFAULT true,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE source (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    uploaded_by     UUID REFERENCES project_member(id) ON DELETE SET NULL,
+    type            VARCHAR(50) NOT NULL,
+    file_name       VARCHAR(255),
+    storage_path    VARCHAR(500)
+);
+
+CREATE TABLE transcription (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_id       UUID NOT NULL REFERENCES source(id) ON DELETE CASCADE,
+    content         TEXT NOT NULL
+);
+
+CREATE TABLE pipeline_run (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    status          VARCHAR(50) NOT NULL DEFAULT 'pending',
+    current_stage   INT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE pipeline_stage (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    run_id          UUID NOT NULL REFERENCES pipeline_run(id) ON DELETE CASCADE,
+    stage_number    INT NOT NULL,
+    status          VARCHAR(50) NOT NULL DEFAULT 'pending',
+    UNIQUE (run_id, stage_number)
+);
+
+CREATE TABLE hitl_validation (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    stage_id        UUID NOT NULL REFERENCES pipeline_stage(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id),
+    decision        VARCHAR(50) NOT NULL,
+    changes         TEXT,
+    validated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE epic (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    title           VARCHAR(255) NOT NULL,
+    description     TEXT
+);
+
+CREATE TABLE epic_history (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
+    changed_by      UUID NOT NULL REFERENCES "user"(id),
+    field_changed   VARCHAR(100) NOT NULL,
+    old_value       TEXT,
+    new_value       TEXT,
+    changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- status recorre las etapas del pipeline: 'draft' (etapa 1, generada) ->
+-- 'classified' (etapa 2) -> 'estimated' (etapa 3) -> 'prioritized' (etapa 4)
+-- -> 'approved' (etapa 5). El CHECK exige responsable asignado desde que
+-- la HU sale de 'draft', es decir, antes de que la etapa 2 la clasifique.
+CREATE TABLE user_story (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
+    assignee_id     UUID REFERENCES "user"(id) ON DELETE SET NULL, -- responsable de la HU
+    role            VARCHAR(255),
+    need            TEXT,
+    benefit         TEXT,
+    story_type      VARCHAR(20), -- 'IA' | 'Tradicional'
+    status          VARCHAR(50) NOT NULL DEFAULT 'draft',
+    CONSTRAINT chk_user_story_assignee_by_stage2
+        CHECK (status = 'draft' OR assignee_id IS NOT NULL)
+);
+
+CREATE TABLE user_story_history (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    changed_by      UUID NOT NULL REFERENCES "user"(id),
+    field_changed   VARCHAR(100) NOT NULL,
+    old_value       TEXT,
+    new_value       TEXT,
+    changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE story_source (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    source_id       UUID NOT NULL REFERENCES source(id) ON DELETE CASCADE,
+    excerpt         TEXT,
+    UNIQUE (story_id, source_id)
+);
+
+CREATE TABLE classification (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    type            VARCHAR(20) NOT NULL, -- 'IA' | 'Tradicional'
+    justification   TEXT
+);
+
+CREATE TABLE estimation (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    effort          DECIMAL(10, 2),
+    uncertainty     DECIMAL(5, 2),
+    factors         JSONB
+);
+
+CREATE TABLE prioritization (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    method          VARCHAR(50) NOT NULL, -- 'MoSCoW' | 'WSJF' | 'valor_esfuerzo'
+    score           DECIMAL(10, 4),
+    priority        INT
+);
+
+CREATE INDEX idx_user_team ON "user"(team_id);
+CREATE INDEX idx_project_member_user ON project_member(user_id);
+CREATE INDEX idx_team_project_project ON team_project(project_id);
+CREATE INDEX idx_agent_config_project ON agent_config(project_id);
+CREATE INDEX idx_source_project ON source(project_id);
+CREATE INDEX idx_epic_project ON epic(project_id);
+CREATE INDEX idx_epic_history_epic ON epic_history(epic_id);
+CREATE INDEX idx_user_story_epic ON user_story(epic_id);
+CREATE INDEX idx_user_story_assignee ON user_story(assignee_id);
+CREATE INDEX idx_user_story_history_story ON user_story_history(story_id);
+CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);

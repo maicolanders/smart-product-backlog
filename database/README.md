@@ -30,12 +30,62 @@ database/
 
 ## 📊 Modelo Relacional de Datos
 
-El diseño de la base de datos almacena entidades clave del backlog:
+El modelo completo (ERD) vive en [`schemas/erd.mmd`](./schemas/erd.mmd) (Mermaid,
+editable) y su DDL equivalente en [`schemas/schema.sql`](./schemas/schema.sql)
+(PostgreSQL). **Estos dos archivos son la fuente de verdad** — cualquier
+ajuste al modelo se hace ahí primero, no directamente en migraciones sueltas.
 
-1. **`products` (Productos):** Almacena la información de los proyectos/productos principales.
-2. **`backlog_items` (Historias de Usuario / Tareas):** Registra los elementos del backlog, con atributos como título, descripción, estimación (puntos de historia), prioridad, estado (To Do, In Progress, Done) y fecha de creación.
-3. **`users` (Usuarios):** Información de miembros del equipo, roles (Product Owner, Scrum Master, Developer).
-4. **`tags` / `categories` (Etiquetas):** Clasificación temática para filtrado ágil de elementos.
+Entidades principales:
+
+| Entidad | Propósito |
+| :--- | :--- |
+| `user` | Cuenta de usuario: nombre, apellido, correo (login), contraseña (hash bcrypt) y rol. Pertenece opcionalmente a un `team`. |
+| `team` / `team_project` | Un equipo agrupa usuarios; un equipo puede estar en uno o más proyectos (muchos-a-muchos). |
+| `project` / `project_member` | Un proyecto (con `project_type` y `settings` general) y sus miembros directos (muchos-a-muchos entre `user` y `project`, con rol por proyecto). |
+| `agent_config` | Configuración de conexión a proveedores de IA por proyecto (proveedor, modelo, API key cifrada). |
+| `source` / `transcription` | Fuentes cargadas (audio/documento), su ruta de almacenamiento y la transcripción generada. |
+| `pipeline_run` / `pipeline_stage` | Ejecución del pipeline de 5 etapas y su avance por proyecto. |
+| `hitl_validation` | Registro de validación humana obligatoria por etapa: quién, cuándo, qué cambió. |
+| `epic` / `epic_history` | Épicas y su historial de cambios (campo, valor anterior/nuevo, quién y cuándo). |
+| `user_story` / `user_story_history` | Historias de usuario, con responsable (`assignee_id`) y su propio historial de cambios. |
+| `story_source` | Trazabilidad: referencia de cada HU al fragmento de la fuente del que salió. |
+| `classification` | Etiqueta HU-IA / HU-Tradicional de cada historia, con justificación. |
+| `estimation` | Estimación de esfuerzo por HU (método diferenciado si es HU-IA). |
+| `prioritization` | Prioridad calculada por HU según el método configurado (MoSCoW/WSJF/valor-esfuerzo). |
+
+### Ajustes aplicados
+
+**1. Registro de usuario.** `user` gana `password_hash` (bcrypt) y se separa
+`name` en `first_name`/`last_name`; `email` queda `UNIQUE` como login.
+
+**2. Responsable por HU, equipos, configuración de proyecto y agentes de IA.**
+- `user_story.assignee_id` → `user.id`: responsable de la historia (nullable, referencia directamente a `user` igual que `hitl_validation.user_id`, no a `project_member`, para mantener el mismo patrón en todo el esquema).
+- `team` + `user.team_id` (un usuario pertenece a lo sumo un equipo) + `team_project` (un equipo puede estar en 1+ proyectos).
+- `project.project_type` y `project.settings` (JSONB, config general flexible) — `project_type` coincide con el selector "Tipo de proyecto" ya construido en `web/`.
+- `source.storage_path` ya cubría la ruta de archivos cargados por proyecto — no fue necesario ningún cambio ahí.
+- `agent_config`: `provider` (openai/anthropic/gemini/...), `model_name`, `api_key_encrypted`. **La API key se cifra en la capa de aplicación antes de insertarse** (p. ej. Fernet/AES con la clave de cifrado en una variable de entorno, nunca en la base ni en el código) — la columna nunca contiene texto plano.
+- `epic_history` y `user_story_history`: una tabla de historial por entidad (en vez de una tabla polimórfica única) para mantener claves foráneas reales y simples.
+
+**3. Responsable obligatorio desde la etapa 2.** `user_story` gana el
+`CHECK chk_user_story_assignee_by_stage2`: mientras `status = 'draft'`
+(etapa 1, recién generada) `assignee_id` puede ser nulo, pero para
+cualquier otro estado (`classified`, `estimated`, `prioritized`,
+`approved` — etapas 2 en adelante) la base de datos exige que ya tenga
+responsable. Enforcement a nivel de base de datos, no solo de aplicación.
+
+**Nota de diseño a confirmar:** ahora hay dos caminos para saber "quién trabaja en este proyecto" — `project_member` (directo) y `team_project` + `user.team_id` (vía equipo). Ambos quedan activos porque el pedido fue aditivo; si prefieres unificarlos (por ejemplo, que la membresía real de proyecto se derive siempre del equipo), dímelo en el próximo ajuste.
+
+### Supuestos del ERD
+
+El diagrama original se recibió como imagen; dos tablas de unión tenían sus
+columnas recortadas fuera de la captura, así que se completaron con el
+mínimo necesario para que las relaciones dibujadas fueran válidas:
+
+- **`project_member`**: se asumieron `project_id`, `user_id`, `role_in_project`, `joined_at`.
+- **`story_source`**: se asumió `story_id`, `source_id` y `excerpt` (el fragmento citado, ya que el enunciado del proyecto pide conservar la referencia a la fuente).
+- **`source.uploaded_by`**: no era visible en los atributos de `source` del diagrama original, pero es necesaria para que la relación `belongs_to` hacia `project_member` sea representable; se agregó como FK opcional.
+
+Si alguno de estos tres no coincide con el diseño original, avisa para corregirlo.
 
 ---
 
