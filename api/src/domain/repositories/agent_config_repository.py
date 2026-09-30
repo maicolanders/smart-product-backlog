@@ -9,5 +9,5 @@ class AgentConfigRepositoryInterface(ABC):
         pass
 
     @abstractmethod
-    async def list_by_project(self, project_id: str) -> list[AgentConfig]:
+    async def list_by_user(self, user_id: str) -> list[AgentConfig]:
         pass

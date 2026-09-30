@@ -242,24 +242,20 @@ def get_search_user_by_email_use_case(
 
 
 def get_create_agent_config_use_case(
-    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
     agent_config_repository: AgentConfigRepositoryInterface = Depends(
         get_agent_config_repository
     ),
     encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
 ) -> CreateAgentConfigUseCase:
-    return CreateAgentConfigUseCase(
-        project_repository, agent_config_repository, encryption_service
-    )
+    return CreateAgentConfigUseCase(agent_config_repository, encryption_service)
 
 
 def get_list_agent_configs_use_case(
-    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
     agent_config_repository: AgentConfigRepositoryInterface = Depends(
         get_agent_config_repository
     ),
 ) -> ListAgentConfigsUseCase:
-    return ListAgentConfigsUseCase(project_repository, agent_config_repository)
+    return ListAgentConfigsUseCase(agent_config_repository)
 
 
 def get_upload_source_use_case(

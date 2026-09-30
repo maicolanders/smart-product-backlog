@@ -10,6 +10,9 @@
 %% 5. TEAM_MEMBER (roles de scrum por equipo) reemplaza a USER.team_id del
 %%    ajuste 2 -- un usuario puede estar en varios equipos. AGENT_CONFIG
 %%    gana base_url (proveedores locales) y api_key_encrypted pasa a nullable.
+%% 6. AGENT_CONFIG pasa de PROJECT a USER: la configuración del agente de IA
+%%    ya no está amarrada a un proyecto, es de cuenta y se reutiliza en
+%%    todos los proyectos del usuario.
 %%
 %% NOTA: PROJECT_MEMBER y STORY_SOURCE son tablas de unión cuyos atributos
 %% no eran visibles en la imagen original (recortados) — se completaron con
@@ -20,10 +23,10 @@ erDiagram
     PROJECT ||--o{ SOURCE : contains
     PROJECT ||--o{ PIPELINE_RUN : executes
     PROJECT ||--o{ EPIC : contains
-    PROJECT ||--o{ AGENT_CONFIG : configures
     PROJECT ||--o{ TEAM_PROJECT : has
 
     USER ||--o{ PROJECT_MEMBER : is
+    USER ||--o{ AGENT_CONFIG : configures
     PROJECT_MEMBER ||--o{ SOURCE : belongs_to
 
     TEAM ||--o{ TEAM_MEMBER : has
@@ -99,7 +102,7 @@ erDiagram
 
     AGENT_CONFIG {
         uuid id PK
-        uuid project_id FK
+        uuid user_id FK
         string provider "openai | anthropic | gemini | deepseek | ollama | huggingface | otro"
         string model_name
         string base_url "proveedores locales/self-hosted, nullable"

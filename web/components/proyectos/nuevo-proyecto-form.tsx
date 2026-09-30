@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   Mic,
   FileText,
@@ -13,6 +14,7 @@ import {
   X,
   AlertCircle,
   Loader2,
+  Info,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -32,6 +34,7 @@ import {
   type SourceType,
 } from "@/lib/api/projects";
 import { listMyTeams, type ApiTeam } from "@/lib/api/teams";
+import { listAgentConfigs } from "@/lib/api/agent-configs";
 import { ApiError } from "@/lib/api/client";
 
 const sourceTypes: {
@@ -111,6 +114,7 @@ function NewProjectForm() {
   const [description, setDescription] = useState("");
   const [teamId, setTeamId] = useState("");
   const [teams, setTeams] = useState<ApiTeam[]>([]);
+  const [hasAgentConfig, setHasAgentConfig] = useState<boolean | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<SourceType>("documentos");
   const [noteText, setNoteText] = useState("");
@@ -139,6 +143,12 @@ function NewProjectForm() {
         // no se muestra la lista, sin bloquear la creación del proyecto.
       });
   }, [projectId]);
+
+  useEffect(() => {
+    listAgentConfigs()
+      .then((configs) => setHasAgentConfig(configs.length > 0))
+      .catch(() => setHasAgentConfig(null));
+  }, []);
 
   async function ensureProject(): Promise<string> {
     if (projectId) return projectId;
@@ -257,6 +267,21 @@ function NewProjectForm() {
           sistema.
         </p>
       </div>
+
+      {hasAgentConfig === false && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-accent-audio-fg/20 bg-accent-audio-bg px-4 py-3 text-sm text-accent-audio-fg">
+          <Info className="mt-0.5 size-4 shrink-0" />
+          <p>
+            No tienes un agente de IA configurado. Puedes seguir creando el proyecto y
+            cargando fuentes, pero el análisis automático no estará disponible hasta que
+            configures uno en{" "}
+            <Link href="/configuracion" className="font-medium underline underline-offset-2">
+              Configuración → Agentes de IA
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <Card className="p-6 sm:p-8">
         <div className="flex items-center justify-between gap-4">
