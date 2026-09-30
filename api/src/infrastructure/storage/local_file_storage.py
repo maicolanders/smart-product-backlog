@@ -27,6 +27,10 @@ class LocalFileStorage(FileStorageInterface):
         await asyncio.to_thread(self._write, absolute_path, content)
         return str(relative_path)
 
+    async def read(self, storage_path: str) -> bytes:
+        absolute_path = self.root / storage_path
+        return await asyncio.to_thread(absolute_path.read_bytes)
+
     @staticmethod
     def _write(path: Path, content: bytes) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
+from src.application.dtos.corpus import (
+    BuildCorpusRequestDTO,
+    CorpusResponseDTO,
+    CorpusSectionResponseDTO,
+)
 from src.application.dtos.project import (
     CreateProjectRequestDTO,
     ProjectListItemResponseDTO,
@@ -9,16 +14,21 @@ from src.application.dtos.project import (
     ProjectResponseDTO,
 )
 from src.application.dtos.source import SourceResponseDTO, SourceType
+from src.application.use_cases.build_project_corpus import (
+    BuildProjectCorpusUseCase,
+    CorpusResult,
+)
 from src.application.use_cases.create_project import CreateProjectUseCase
 from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
-from src.domain.exceptions import EntityNotFoundException
+from src.domain.exceptions import EntityNotFoundException, ExternalServiceException
 from src.domain.models.project import Project
 from src.domain.models.source import Source
 from src.domain.models.user import User
 from src.infrastructure.config import settings
 from src.presentation.dependencies import (
+    get_build_project_corpus_use_case,
     get_create_project_use_case,
     get_current_user,
     get_list_my_projects_use_case,
@@ -161,3 +171,50 @@ async def list_sources(
         ) from exc
 
     return [_to_source_response(source) for source in sources]
+
+
+def _to_corpus_response(result: CorpusResult) -> CorpusResponseDTO:
+    return CorpusResponseDTO(
+        combined_text=result.combined_text,
+        total_chars=result.total_chars,
+        sections=[
+            CorpusSectionResponseDTO(
+                source_id=str(section.source_id),
+                file_name=section.file_name,
+                type=section.type,
+                included=section.included,
+                reason=section.reason,
+                char_count=section.char_count,
+            )
+            for section in result.sections
+        ],
+    )
+
+
+@router.post("/{project_id}/corpus", response_model=CorpusResponseDTO)
+async def build_project_corpus(
+    project_id: UUID,
+    payload: BuildCorpusRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: BuildProjectCorpusUseCase = Depends(get_build_project_corpus_use_case),
+):
+    try:
+        source_ids = [UUID(source_id) for source_id in payload.source_ids]
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="source_ids debe contener UUIDs válidos",
+        ) from exc
+
+    try:
+        result = await use_case.execute(project_id, source_ids)
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except ExternalServiceException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
+
+    return _to_corpus_response(result)

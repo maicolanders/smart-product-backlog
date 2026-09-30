@@ -132,6 +132,8 @@ CORS_ORIGINS=http://localhost:3000
 
 AGENT_CONFIG_ENCRYPTION_KEY=changeme-generate-a-fernet-key
 
+WHISPER_MODEL_SIZE=base
+
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
@@ -140,3 +142,14 @@ por defecto a propósito — el servicio `api` rehúsa arrancar sin ellos (ver
 `docker-compose.yml`). Genera `JWT_SECRET_KEY` con `openssl rand -hex 32`
 y `AGENT_CONFIG_ENCRYPTION_KEY` con
 `uv run --project api python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+
+### Transcripción de audio (faster-whisper)
+
+La transcripción de fuentes de audio para armar el corpus de análisis corre
+**localmente dentro del contenedor `api`** (faster-whisper, sobre CPU), sin
+depender de una API externa ni de una key adicional. El modelo
+(`WHISPER_MODEL_SIZE`, por defecto `base`) se descarga una sola vez desde
+Hugging Face Hub la primera vez que se transcribe un audio — el contenedor
+`api` necesita salida a internet en ese momento — y queda cacheado en el
+volumen `whisper_model_cache` para no volver a descargarlo en reinicios
+posteriores.

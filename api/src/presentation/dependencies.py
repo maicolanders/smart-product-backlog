@@ -10,6 +10,7 @@ from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.use_cases.add_team_member import AddTeamMemberUseCase
+from src.application.use_cases.build_project_corpus import BuildProjectCorpusUseCase
 from src.application.use_cases.create_agent_config import CreateAgentConfigUseCase
 from src.application.use_cases.create_project import CreateProjectUseCase
 from src.application.use_cases.create_team import CreateTeamUseCase
@@ -42,6 +43,13 @@ from src.domain.repositories.user_repository import UserRepositoryInterface
 from src.domain.services.encryption import EncryptionServiceInterface
 from src.domain.services.file_storage import FileStorageInterface
 from src.domain.services.password_hasher import PasswordHasherInterface
+from src.domain.services.text_extraction import TextExtractionServiceInterface
+from src.domain.services.transcription import TranscriptionServiceInterface
+from src.infrastructure.ai.document_text_extractor import DocumentTextExtractor
+from src.infrastructure.ai.local_whisper_transcription import (
+    LocalWhisperTranscriptionService,
+)
+from src.infrastructure.config import settings
 from src.infrastructure.database.session import get_db_session
 from src.infrastructure.repositories.agent_config_repository import (
     SqlAlchemyAgentConfigRepository,
@@ -142,6 +150,14 @@ def get_source_repository(
 
 def get_file_storage() -> FileStorageInterface:
     return LocalFileStorage()
+
+
+def get_text_extraction_service() -> TextExtractionServiceInterface:
+    return DocumentTextExtractor()
+
+
+def get_transcription_service() -> TranscriptionServiceInterface:
+    return LocalWhisperTranscriptionService(model_size=settings.whisper_model_size)
 
 
 def get_team_repository(
@@ -276,3 +292,16 @@ def get_list_project_sources_use_case(
     source_repository: SourceRepositoryInterface = Depends(get_source_repository),
 ) -> ListProjectSourcesUseCase:
     return ListProjectSourcesUseCase(project_repository, source_repository)
+
+
+def get_build_project_corpus_use_case(
+    source_repository: SourceRepositoryInterface = Depends(get_source_repository),
+    file_storage: FileStorageInterface = Depends(get_file_storage),
+    text_extractor: TextExtractionServiceInterface = Depends(get_text_extraction_service),
+    transcription_service: TranscriptionServiceInterface = Depends(
+        get_transcription_service
+    ),
+) -> BuildProjectCorpusUseCase:
+    return BuildProjectCorpusUseCase(
+        source_repository, file_storage, text_extractor, transcription_service
+    )
