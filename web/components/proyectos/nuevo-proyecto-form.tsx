@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/projects";
 import { listMyTeams, type ApiTeam } from "@/lib/api/teams";
 import { listAgentConfigs } from "@/lib/api/agent-configs";
+import { analyzeProject } from "@/lib/api/backlog";
 import { ApiError } from "@/lib/api/client";
 
 const sourceTypes: {
@@ -125,6 +126,7 @@ function NewProjectForm() {
 
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -237,6 +239,23 @@ function NewProjectForm() {
       setError(err instanceof ApiError ? err.message : "No pudimos crear el proyecto.");
     } finally {
       setIsUploading(false);
+    }
+  }
+
+  async function handleAnalyze() {
+    if (!projectId) return;
+    setError(null);
+    setIsAnalyzing(true);
+    try {
+      const sourceIds = [
+        ...uploadedThisSession.map((s) => s.id),
+        ...selectedHistoryIds,
+      ];
+      await analyzeProject(projectId, sourceIds);
+      router.push(`/proyectos/${projectId}/backlog`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "No pudimos analizar las fuentes.");
+      setIsAnalyzing(false);
     }
   }
 
@@ -547,18 +566,25 @@ function NewProjectForm() {
             {isUploading ? "Cargando..." : "Cargar archivos"}
           </Button>
         ) : (
-          <Button size="lg" disabled title="Disponible próximamente">
-            <Sparkles />
-            Analizar con IA
-            <ArrowRight />
+          <Button
+            size="lg"
+            onClick={handleAnalyze}
+            disabled={!readyForAnalysis || hasAgentConfig !== true || isAnalyzing}
+            title={hasAgentConfig !== true ? "Configura un agente de IA para analizar" : undefined}
+          >
+            {isAnalyzing ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            {isAnalyzing ? "Analizando..." : "Analizar con IA"}
+            {!isAnalyzing && <ArrowRight />}
           </Button>
         )}
         <p className="text-xs text-muted-foreground">
           {hasPending
             ? "Se cargarán a este proyecto; luego podrás agregar más o analizar con IA."
-            : readyForAnalysis
-              ? "El análisis con IA estará disponible próximamente. Puedes seguir agregando fuentes."
-              : "Graba, carga o selecciona del historial al menos una fuente para continuar."}
+            : !readyForAnalysis
+              ? "Graba, carga o selecciona del historial al menos una fuente para continuar."
+              : hasAgentConfig !== true
+                ? "Configura un agente de IA en Configuración para habilitar el análisis."
+                : "La IA agrupará tus fuentes en épicas e historias de usuario para revisar y aprobar."}
         </p>
       </div>
     </div>

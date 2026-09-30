@@ -1,0 +1,17 @@
+from dataclasses import dataclass
+from uuid import UUID
+
+PENDING = "pending"
+RUNNING = "running"
+PENDING_VALIDATION = "pending_validation"
+COMPLETED = "completed"
+
+STAGE_GENERACION_HU = 1
+
+
+@dataclass
+class PipelineStage:
+    id: UUID
+    run_id: UUID
+    stage_number: int
+    status: str
