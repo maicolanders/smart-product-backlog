@@ -17,3 +17,8 @@ class UserAlreadyExistsException(DomainException):
 class InvalidCredentialsException(DomainException):
     """Raised when login credentials don't match an existing account."""
     pass
+
+class ExternalServiceException(DomainException):
+    """Raised when a dependent external/infrastructure service (transcription,
+    document parsing, an AI provider) fails or is unreachable."""
+    pass

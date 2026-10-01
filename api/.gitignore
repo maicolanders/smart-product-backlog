@@ -23,5 +23,7 @@ htmlcov/
 # Logs
 *.log
 
-# Archivos/audios cargados por los usuarios (almacenamiento local de desarrollo)
-storage/
+# Archivos/audios cargados por los usuarios (almacenamiento local de desarrollo).
+# Anclado a la raíz de api/ (/storage/) para no atrapar también el paquete
+# fuente src/infrastructure/storage/ — ver ajuste que corrige esto.
+/storage/

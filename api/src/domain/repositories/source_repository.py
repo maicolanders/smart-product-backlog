@@ -11,3 +11,7 @@ class SourceRepositoryInterface(ABC):
     @abstractmethod
     async def list_by_project(self, project_id: str) -> list[Source]:
         pass
+
+    @abstractmethod
+    async def update_status(self, source_id: str, status: str) -> Source:
+        pass

@@ -10,22 +10,50 @@ from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.use_cases.add_team_member import AddTeamMemberUseCase
+from src.application.use_cases.analyze_project_sources import (
+    AnalyzeProjectSourcesUseCase,
+)
+from src.application.use_cases.build_project_corpus import BuildProjectCorpusUseCase
+from src.application.use_cases.classify_project_stories import (
+    ClassifyProjectStoriesUseCase,
+)
 from src.application.use_cases.create_agent_config import CreateAgentConfigUseCase
 from src.application.use_cases.create_project import CreateProjectUseCase
 from src.application.use_cases.create_team import CreateTeamUseCase
+from src.application.use_cases.delete_epic import DeleteEpicUseCase
+from src.application.use_cases.delete_user_story import DeleteUserStoryUseCase
+from src.application.use_cases.get_classification_review import (
+    GetClassificationReviewUseCase,
+)
+from src.application.use_cases.get_pipeline_status import GetPipelineStatusUseCase
+from src.application.use_cases.get_project_backlog import GetProjectBacklogUseCase
 from src.application.use_cases.get_team_detail import GetTeamDetailUseCase
 from src.application.use_cases.list_agent_configs import ListAgentConfigsUseCase
 from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_my_teams import ListMyTeamsUseCase
+from src.application.use_cases.list_project_members import ListProjectMembersUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.login_user import LoginUserUseCase
 from src.application.use_cases.register_user import RegisterUserUseCase
 from src.application.use_cases.search_user_by_email import SearchUserByEmailUseCase
+from src.application.use_cases.update_epic import UpdateEpicUseCase
+from src.application.use_cases.update_story_classification import (
+    UpdateStoryClassificationUseCase,
+)
+from src.application.use_cases.update_user_story import UpdateUserStoryUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
+from src.application.use_cases.validate_pipeline_stage import (
+    ValidatePipelineStageUseCase,
+)
 from src.domain.models.user import User
 from src.domain.repositories.agent_config_repository import (
     AgentConfigRepositoryInterface,
 )
+from src.domain.repositories.classification_repository import (
+    ClassificationRepositoryInterface,
+)
+from src.domain.repositories.epic_repository import EpicRepositoryInterface
+from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
 from src.domain.repositories.project_member_repository import (
     ProjectMemberRepositoryInterface,
 )
@@ -39,12 +67,29 @@ from src.domain.repositories.team_project_repository import (
 )
 from src.domain.repositories.team_repository import TeamRepositoryInterface
 from src.domain.repositories.user_repository import UserRepositoryInterface
+from src.domain.repositories.user_story_repository import UserStoryRepositoryInterface
+from src.domain.services.agent_client import AgentClientFactoryInterface
 from src.domain.services.encryption import EncryptionServiceInterface
 from src.domain.services.file_storage import FileStorageInterface
 from src.domain.services.password_hasher import PasswordHasherInterface
+from src.domain.services.text_extraction import TextExtractionServiceInterface
+from src.domain.services.transcription import TranscriptionServiceInterface
+from src.infrastructure.ai.agent_client_factory import AgentClientFactory
+from src.infrastructure.ai.document_text_extractor import DocumentTextExtractor
+from src.infrastructure.ai.local_whisper_transcription import (
+    LocalWhisperTranscriptionService,
+)
+from src.infrastructure.config import settings
 from src.infrastructure.database.session import get_db_session
 from src.infrastructure.repositories.agent_config_repository import (
     SqlAlchemyAgentConfigRepository,
+)
+from src.infrastructure.repositories.classification_repository import (
+    SqlAlchemyClassificationRepository,
+)
+from src.infrastructure.repositories.epic_repository import SqlAlchemyEpicRepository
+from src.infrastructure.repositories.pipeline_repository import (
+    SqlAlchemyPipelineRepository,
 )
 from src.infrastructure.repositories.project_member_repository import (
     SqlAlchemyProjectMemberRepository,
@@ -61,6 +106,9 @@ from src.infrastructure.repositories.team_project_repository import (
 )
 from src.infrastructure.repositories.team_repository import SqlAlchemyTeamRepository
 from src.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
+from src.infrastructure.repositories.user_story_repository import (
+    SqlAlchemyUserStoryRepository,
+)
 from src.infrastructure.security.bcrypt_password_hasher import BcryptPasswordHasher
 from src.infrastructure.security.fernet_encryption import FernetEncryptionService
 from src.infrastructure.security.jwt_service import decode_access_token
@@ -142,6 +190,14 @@ def get_source_repository(
 
 def get_file_storage() -> FileStorageInterface:
     return LocalFileStorage()
+
+
+def get_text_extraction_service() -> TextExtractionServiceInterface:
+    return DocumentTextExtractor()
+
+
+def get_transcription_service() -> TranscriptionServiceInterface:
+    return LocalWhisperTranscriptionService(model_size=settings.whisper_model_size)
 
 
 def get_team_repository(
@@ -242,24 +298,20 @@ def get_search_user_by_email_use_case(
 
 
 def get_create_agent_config_use_case(
-    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
     agent_config_repository: AgentConfigRepositoryInterface = Depends(
         get_agent_config_repository
     ),
     encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
 ) -> CreateAgentConfigUseCase:
-    return CreateAgentConfigUseCase(
-        project_repository, agent_config_repository, encryption_service
-    )
+    return CreateAgentConfigUseCase(agent_config_repository, encryption_service)
 
 
 def get_list_agent_configs_use_case(
-    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
     agent_config_repository: AgentConfigRepositoryInterface = Depends(
         get_agent_config_repository
     ),
 ) -> ListAgentConfigsUseCase:
-    return ListAgentConfigsUseCase(project_repository, agent_config_repository)
+    return ListAgentConfigsUseCase(agent_config_repository)
 
 
 def get_upload_source_use_case(
@@ -280,3 +332,200 @@ def get_list_project_sources_use_case(
     source_repository: SourceRepositoryInterface = Depends(get_source_repository),
 ) -> ListProjectSourcesUseCase:
     return ListProjectSourcesUseCase(project_repository, source_repository)
+
+
+def get_build_project_corpus_use_case(
+    source_repository: SourceRepositoryInterface = Depends(get_source_repository),
+    file_storage: FileStorageInterface = Depends(get_file_storage),
+    text_extractor: TextExtractionServiceInterface = Depends(get_text_extraction_service),
+    transcription_service: TranscriptionServiceInterface = Depends(
+        get_transcription_service
+    ),
+) -> BuildProjectCorpusUseCase:
+    return BuildProjectCorpusUseCase(
+        source_repository, file_storage, text_extractor, transcription_service
+    )
+
+
+def get_epic_repository(
+    session: AsyncSession = Depends(get_session),
+) -> EpicRepositoryInterface:
+    return SqlAlchemyEpicRepository(session)
+
+
+def get_user_story_repository(
+    session: AsyncSession = Depends(get_session),
+) -> UserStoryRepositoryInterface:
+    return SqlAlchemyUserStoryRepository(session)
+
+
+def get_pipeline_repository(
+    session: AsyncSession = Depends(get_session),
+) -> PipelineRepositoryInterface:
+    return SqlAlchemyPipelineRepository(session)
+
+
+def get_classification_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ClassificationRepositoryInterface:
+    return SqlAlchemyClassificationRepository(session)
+
+
+def get_agent_client_factory() -> AgentClientFactoryInterface:
+    return AgentClientFactory()
+
+
+def get_analyze_project_sources_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    build_corpus_use_case: BuildProjectCorpusUseCase = Depends(
+        get_build_project_corpus_use_case
+    ),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    source_repository: SourceRepositoryInterface = Depends(get_source_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> AnalyzeProjectSourcesUseCase:
+    return AnalyzeProjectSourcesUseCase(
+        project_repository,
+        agent_config_repository,
+        encryption_service,
+        build_corpus_use_case,
+        epic_repository,
+        user_story_repository,
+        source_repository,
+        pipeline_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_project_backlog_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+) -> GetProjectBacklogUseCase:
+    return GetProjectBacklogUseCase(
+        project_repository, epic_repository, user_story_repository
+    )
+
+
+def get_update_epic_use_case(
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+) -> UpdateEpicUseCase:
+    return UpdateEpicUseCase(epic_repository)
+
+
+def get_delete_epic_use_case(
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+) -> DeleteEpicUseCase:
+    return DeleteEpicUseCase(epic_repository)
+
+
+def get_update_user_story_use_case(
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+) -> UpdateUserStoryUseCase:
+    return UpdateUserStoryUseCase(user_story_repository)
+
+
+def get_delete_user_story_use_case(
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+) -> DeleteUserStoryUseCase:
+    return DeleteUserStoryUseCase(user_story_repository)
+
+
+def get_get_pipeline_status_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+) -> GetPipelineStatusUseCase:
+    return GetPipelineStatusUseCase(project_repository, pipeline_repository)
+
+
+def get_validate_pipeline_stage_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+) -> ValidatePipelineStageUseCase:
+    return ValidatePipelineStageUseCase(
+        project_repository, pipeline_repository, epic_repository, user_story_repository
+    )
+
+
+def get_classify_project_stories_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> ClassifyProjectStoriesUseCase:
+    return ClassifyProjectStoriesUseCase(
+        project_repository,
+        pipeline_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        classification_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_classification_review_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+) -> GetClassificationReviewUseCase:
+    return GetClassificationReviewUseCase(
+        project_repository, epic_repository, user_story_repository, classification_repository
+    )
+
+
+def get_update_story_classification_use_case(
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+) -> UpdateStoryClassificationUseCase:
+    return UpdateStoryClassificationUseCase(
+        user_story_repository, classification_repository
+    )
+
+
+def get_list_project_members_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    member_repository: ProjectMemberRepositoryInterface = Depends(
+        get_project_member_repository
+    ),
+    user_repository: UserRepositoryInterface = Depends(get_user_repository),
+) -> ListProjectMembersUseCase:
+    return ListProjectMembersUseCase(project_repository, member_repository, user_repository)

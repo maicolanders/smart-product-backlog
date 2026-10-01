@@ -3,20 +3,20 @@ import { NextResponse } from "next/server";
 import { API_INTERNAL_URL } from "@/lib/auth/cookie";
 import { getSessionToken } from "@/lib/auth/require-token";
 
-type RouteContext = { params: Promise<{ projectId: string }> };
+type RouteContext = { params: Promise<{ projectId: string; epicId: string }> };
 
-export async function POST(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: RouteContext) {
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ detail: "No autenticado" }, { status: 401 });
   }
-  const { projectId } = await params;
+  const { projectId, epicId } = await params;
   const body = await request.json();
 
   const backendResponse = await fetch(
-    `${API_INTERNAL_URL}/api/v1/projects/${projectId}/agent-configs`,
+    `${API_INTERNAL_URL}/api/v1/projects/${projectId}/epics/${epicId}`,
     {
-      method: "POST",
+      method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
@@ -29,21 +29,24 @@ export async function POST(request: Request, { params }: RouteContext) {
   return NextResponse.json(data, { status: backendResponse.status });
 }
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: RouteContext) {
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ detail: "No autenticado" }, { status: 401 });
   }
-  const { projectId } = await params;
+  const { projectId, epicId } = await params;
 
   const backendResponse = await fetch(
-    `${API_INTERNAL_URL}/api/v1/projects/${projectId}/agent-configs`,
+    `${API_INTERNAL_URL}/api/v1/projects/${projectId}/epics/${epicId}`,
     {
+      method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
     }
   );
 
+  if (backendResponse.status === 204) {
+    return new NextResponse(null, { status: 204 });
+  }
   const data = await backendResponse.json();
   return NextResponse.json(data, { status: backendResponse.status });
 }

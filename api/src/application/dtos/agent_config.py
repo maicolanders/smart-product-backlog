@@ -33,7 +33,6 @@ class CreateAgentConfigRequestDTO(BaseModel):
 
 class AgentConfigResponseDTO(BaseModel):
     id: str
-    project_id: str
     provider: AgentProvider
     model_name: str | None
     base_url: str | None
