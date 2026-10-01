@@ -208,3 +208,9 @@ CREATE INDEX idx_user_story_epic ON user_story(epic_id);
 CREATE INDEX idx_user_story_assignee ON user_story(assignee_id);
 CREATE INDEX idx_user_story_history_story ON user_story_history(story_id);
 CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);
+
+-- Registra la versión inicial de Alembic para sincronización con las migraciones
+CREATE TABLE IF NOT EXISTS alembic_version (
+    version_num VARCHAR(32) NOT NULL PRIMARY KEY
+);
+INSERT INTO alembic_version (version_num) VALUES ('026b6e469694') ON CONFLICT DO NOTHING;
