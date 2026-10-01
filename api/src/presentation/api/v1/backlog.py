@@ -13,14 +13,30 @@ from src.application.dtos.backlog import (
     UserStoryResponseDTO,
     ValidateStageRequestDTO,
 )
+from src.application.dtos.classification import (
+    ClassificationReviewResponseDTO,
+    ClassificationStoryResponseDTO,
+    ProjectMemberResponseDTO,
+    UpdateStoryClassificationRequestDTO,
+)
 from src.application.use_cases.analyze_project_sources import (
     AnalyzeProjectSourcesUseCase,
 )
+from src.application.use_cases.classify_project_stories import (
+    ClassifyProjectStoriesUseCase,
+)
 from src.application.use_cases.delete_epic import DeleteEpicUseCase
 from src.application.use_cases.delete_user_story import DeleteUserStoryUseCase
+from src.application.use_cases.get_classification_review import (
+    GetClassificationReviewUseCase,
+)
 from src.application.use_cases.get_pipeline_status import GetPipelineStatusUseCase
 from src.application.use_cases.get_project_backlog import GetProjectBacklogUseCase
+from src.application.use_cases.list_project_members import ListProjectMembersUseCase
 from src.application.use_cases.update_epic import UpdateEpicUseCase
+from src.application.use_cases.update_story_classification import (
+    UpdateStoryClassificationUseCase,
+)
 from src.application.use_cases.update_user_story import UpdateUserStoryUseCase
 from src.application.use_cases.validate_pipeline_stage import (
     ValidatePipelineStageUseCase,
@@ -30,17 +46,23 @@ from src.domain.exceptions import (
     EntityNotFoundException,
     ExternalServiceException,
 )
+from src.domain.models.classification import Classification
 from src.domain.models.epic import Epic
+from src.domain.models.pipeline_stage import STAGE_CLASIFICACION, STAGE_GENERACION_HU
 from src.domain.models.user_story import UserStory
 from src.domain.models.user import User
 from src.presentation.dependencies import (
     get_analyze_project_sources_use_case,
+    get_classify_project_stories_use_case,
     get_current_user,
     get_delete_epic_use_case,
     get_delete_user_story_use_case,
+    get_get_classification_review_use_case,
     get_get_pipeline_status_use_case,
     get_get_project_backlog_use_case,
+    get_list_project_members_use_case,
     get_update_epic_use_case,
+    get_update_story_classification_use_case,
     get_update_user_story_use_case,
     get_validate_pipeline_stage_use_case,
 )
@@ -58,6 +80,28 @@ def _to_story_response(story: UserStory) -> UserStoryResponseDTO:
         story_type=story.story_type,
         status=story.status,
         assignee_id=str(story.assignee_id) if story.assignee_id else None,
+    )
+
+
+def _to_classification_review_response(
+    rows: list[tuple[Epic, UserStory, Classification | None]]
+) -> ClassificationReviewResponseDTO:
+    return ClassificationReviewResponseDTO(
+        stories=[
+            ClassificationStoryResponseDTO(
+                id=str(story.id),
+                epic_id=str(epic.id),
+                epic_title=epic.title,
+                role=story.role,
+                need=story.need,
+                benefit=story.benefit,
+                story_type=story.story_type,
+                justification=classification.justification if classification else None,
+                assignee_id=str(story.assignee_id) if story.assignee_id else None,
+                status=story.status,
+            )
+            for epic, story, classification in rows
+        ]
     )
 
 
@@ -199,7 +243,7 @@ async def get_pipeline_status(
     use_case: GetPipelineStatusUseCase = Depends(get_get_pipeline_status_use_case),
 ):
     try:
-        run, stage = await use_case.execute(project_id)
+        run, stages = await use_case.execute(project_id)
     except EntityNotFoundException as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
@@ -208,8 +252,34 @@ async def get_pipeline_status(
     return PipelineStatusResponseDTO(
         run_status=run.status,
         current_stage=run.current_stage,
-        stages=[PipelineStageResponseDTO(stage_number=stage.stage_number, status=stage.status)],
+        stages=[
+            PipelineStageResponseDTO(stage_number=stage.stage_number, status=stage.status)
+            for stage in stages
+        ],
     )
+
+
+async def _validate_stage(
+    project_id: UUID,
+    stage_number: int,
+    payload: ValidateStageRequestDTO,
+    current_user: User,
+    use_case: ValidatePipelineStageUseCase,
+) -> PipelineStageResponseDTO:
+    try:
+        stage = await use_case.execute(
+            project_id, current_user.id, stage_number, payload.decision, payload.changes
+        )
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except BusinessRuleViolationException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+    return PipelineStageResponseDTO(stage_number=stage.stage_number, status=stage.status)
 
 
 @router.post("/{project_id}/pipeline/stage1/validate", response_model=PipelineStageResponseDTO)
@@ -219,13 +289,137 @@ async def validate_stage1(
     current_user: User = Depends(get_current_user),
     use_case: ValidatePipelineStageUseCase = Depends(get_validate_pipeline_stage_use_case),
 ):
+    return await _validate_stage(
+        project_id, STAGE_GENERACION_HU, payload, current_user, use_case
+    )
+
+
+@router.post("/{project_id}/pipeline/stage2/validate", response_model=PipelineStageResponseDTO)
+async def validate_stage2(
+    project_id: UUID,
+    payload: ValidateStageRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: ValidatePipelineStageUseCase = Depends(get_validate_pipeline_stage_use_case),
+):
+    return await _validate_stage(
+        project_id, STAGE_CLASIFICACION, payload, current_user, use_case
+    )
+
+
+@router.post("/{project_id}/classify", response_model=ClassificationReviewResponseDTO)
+async def classify_project_stories(
+    project_id: UUID,
+    current_user: User = Depends(get_current_user),
+    classify_use_case: ClassifyProjectStoriesUseCase = Depends(
+        get_classify_project_stories_use_case
+    ),
+    review_use_case: GetClassificationReviewUseCase = Depends(
+        get_get_classification_review_use_case
+    ),
+):
     try:
-        stage = await use_case.execute(
-            project_id, current_user.id, payload.decision, payload.changes
+        await classify_use_case.execute(project_id, current_user.id)
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except BusinessRuleViolationException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except ExternalServiceException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
+
+    rows = await review_use_case.execute(project_id)
+    return _to_classification_review_response(rows)
+
+
+@router.get(
+    "/{project_id}/classification", response_model=ClassificationReviewResponseDTO
+)
+async def get_classification_review(
+    project_id: UUID,
+    current_user: User = Depends(get_current_user),
+    use_case: GetClassificationReviewUseCase = Depends(
+        get_get_classification_review_use_case
+    ),
+):
+    try:
+        rows = await use_case.execute(project_id)
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
+    return _to_classification_review_response(rows)
+
+
+@router.patch(
+    "/{project_id}/stories/{story_id}/classification",
+    response_model=ClassificationStoryResponseDTO,
+)
+async def update_story_classification(
+    project_id: UUID,
+    story_id: UUID,
+    payload: UpdateStoryClassificationRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: UpdateStoryClassificationUseCase = Depends(
+        get_update_story_classification_use_case
+    ),
+):
+    try:
+        assignee_id = UUID(payload.assignee_id) if payload.assignee_id else None
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="assignee_id debe ser un UUID válido",
+        ) from exc
+
+    try:
+        story = await use_case.execute(
+            story_id, payload.story_type, payload.justification, assignee_id
         )
     except EntityNotFoundException as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
         ) from exc
 
-    return PipelineStageResponseDTO(stage_number=stage.stage_number, status=stage.status)
+    return ClassificationStoryResponseDTO(
+        id=str(story.id),
+        epic_id=str(story.epic_id),
+        epic_title="",
+        role=story.role,
+        need=story.need,
+        benefit=story.benefit,
+        story_type=story.story_type,
+        justification=payload.justification,
+        assignee_id=str(story.assignee_id) if story.assignee_id else None,
+        status=story.status,
+    )
+
+
+@router.get("/{project_id}/members", response_model=list[ProjectMemberResponseDTO])
+async def list_project_members(
+    project_id: UUID,
+    current_user: User = Depends(get_current_user),
+    use_case: ListProjectMembersUseCase = Depends(get_list_project_members_use_case),
+):
+    try:
+        rows = await use_case.execute(project_id)
+    except EntityNotFoundException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+
+    return [
+        ProjectMemberResponseDTO(
+            user_id=str(user.id),
+            first_name=user.first_name,
+            last_name=user.last_name,
+            email=user.email,
+            role_in_project=member.role_in_project,
+        )
+        for member, user in rows
+    ]

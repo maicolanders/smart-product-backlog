@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   CheckCircle2,
   Loader2,
@@ -327,13 +328,20 @@ function BacklogReview({ projectId }: { projectId: string }) {
           Etapa 1 aprobada
         </h1>
         <p className="max-w-md text-muted-foreground">
-          El borrador de épicas e historias de usuario quedó validado. Las siguientes
-          etapas del pipeline (clasificación, estimación, priorización) estarán
-          disponibles próximamente.
+          El borrador de épicas e historias de usuario quedó validado. Ahora puedes
+          clasificar cada historia como IA o Tradicional en la etapa 2.
         </p>
-        <Button asChild size="lg" className="mt-2">
-          <a href="/proyectos">Volver a mis proyectos</a>
-        </Button>
+        <div className="mt-2 flex flex-col items-center gap-2 sm:flex-row">
+          <Button asChild size="lg">
+            <a href={`/proyectos/${projectId}/clasificacion`}>
+              Continuar a Clasificación
+              <ArrowRight />
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <a href="/proyectos">Volver a mis proyectos</a>
+          </Button>
+        </div>
       </div>
     );
   }

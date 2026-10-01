@@ -13,3 +13,7 @@ class ProjectMemberRepositoryInterface(ABC):
         self, project_id: str, user_id: str
     ) -> ProjectMember | None:
         pass
+
+    @abstractmethod
+    async def list_by_project(self, project_id: str) -> list[ProjectMember]:
+        pass

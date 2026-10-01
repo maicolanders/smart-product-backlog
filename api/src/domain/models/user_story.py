@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 DRAFT = "draft"
+CLASSIFIED = "classified"
 
 TYPE_IA = "IA"
 TYPE_TRADICIONAL = "Tradicional"

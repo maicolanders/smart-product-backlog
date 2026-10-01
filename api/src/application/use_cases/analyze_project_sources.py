@@ -7,7 +7,7 @@ from src.domain.models.pipeline_stage import PENDING_VALIDATION, STAGE_GENERACIO
 from src.domain.models.pipeline_run import IN_PROGRESS as RUN_IN_PROGRESS
 from src.domain.models.pipeline_run import PENDING as RUN_PENDING
 from src.domain.models.source import PROCESSED
-from src.domain.models.user_story import DRAFT, TYPE_IA, UserStory
+from src.domain.models.user_story import DRAFT, UserStory
 from src.domain.repositories.agent_config_repository import (
     AgentConfigRepositoryInterface,
 )
@@ -99,7 +99,7 @@ class AnalyzeProjectSourcesUseCase:
                         role=story_draft.role,
                         need=story_draft.need,
                         benefit=story_draft.benefit,
-                        story_type=TYPE_IA,
+                        story_type=None,
                         status=DRAFT,
                     )
                 )

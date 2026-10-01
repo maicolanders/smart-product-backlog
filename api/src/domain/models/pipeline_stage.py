@@ -7,6 +7,7 @@ PENDING_VALIDATION = "pending_validation"
 COMPLETED = "completed"
 
 STAGE_GENERACION_HU = 1
+STAGE_CLASIFICACION = 2
 
 
 @dataclass

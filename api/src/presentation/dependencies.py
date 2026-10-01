@@ -14,22 +14,32 @@ from src.application.use_cases.analyze_project_sources import (
     AnalyzeProjectSourcesUseCase,
 )
 from src.application.use_cases.build_project_corpus import BuildProjectCorpusUseCase
+from src.application.use_cases.classify_project_stories import (
+    ClassifyProjectStoriesUseCase,
+)
 from src.application.use_cases.create_agent_config import CreateAgentConfigUseCase
 from src.application.use_cases.create_project import CreateProjectUseCase
 from src.application.use_cases.create_team import CreateTeamUseCase
 from src.application.use_cases.delete_epic import DeleteEpicUseCase
 from src.application.use_cases.delete_user_story import DeleteUserStoryUseCase
+from src.application.use_cases.get_classification_review import (
+    GetClassificationReviewUseCase,
+)
 from src.application.use_cases.get_pipeline_status import GetPipelineStatusUseCase
 from src.application.use_cases.get_project_backlog import GetProjectBacklogUseCase
 from src.application.use_cases.get_team_detail import GetTeamDetailUseCase
 from src.application.use_cases.list_agent_configs import ListAgentConfigsUseCase
 from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_my_teams import ListMyTeamsUseCase
+from src.application.use_cases.list_project_members import ListProjectMembersUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.login_user import LoginUserUseCase
 from src.application.use_cases.register_user import RegisterUserUseCase
 from src.application.use_cases.search_user_by_email import SearchUserByEmailUseCase
 from src.application.use_cases.update_epic import UpdateEpicUseCase
+from src.application.use_cases.update_story_classification import (
+    UpdateStoryClassificationUseCase,
+)
 from src.application.use_cases.update_user_story import UpdateUserStoryUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
 from src.application.use_cases.validate_pipeline_stage import (
@@ -38,6 +48,9 @@ from src.application.use_cases.validate_pipeline_stage import (
 from src.domain.models.user import User
 from src.domain.repositories.agent_config_repository import (
     AgentConfigRepositoryInterface,
+)
+from src.domain.repositories.classification_repository import (
+    ClassificationRepositoryInterface,
 )
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
@@ -70,6 +83,9 @@ from src.infrastructure.config import settings
 from src.infrastructure.database.session import get_db_session
 from src.infrastructure.repositories.agent_config_repository import (
     SqlAlchemyAgentConfigRepository,
+)
+from src.infrastructure.repositories.classification_repository import (
+    SqlAlchemyClassificationRepository,
 )
 from src.infrastructure.repositories.epic_repository import SqlAlchemyEpicRepository
 from src.infrastructure.repositories.pipeline_repository import (
@@ -349,6 +365,12 @@ def get_pipeline_repository(
     return SqlAlchemyPipelineRepository(session)
 
 
+def get_classification_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ClassificationRepositoryInterface:
+    return SqlAlchemyClassificationRepository(session)
+
+
 def get_agent_client_factory() -> AgentClientFactoryInterface:
     return AgentClientFactory()
 
@@ -433,5 +455,77 @@ def get_get_pipeline_status_use_case(
 def get_validate_pipeline_stage_use_case(
     project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
     pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
 ) -> ValidatePipelineStageUseCase:
-    return ValidatePipelineStageUseCase(project_repository, pipeline_repository)
+    return ValidatePipelineStageUseCase(
+        project_repository, pipeline_repository, epic_repository, user_story_repository
+    )
+
+
+def get_classify_project_stories_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> ClassifyProjectStoriesUseCase:
+    return ClassifyProjectStoriesUseCase(
+        project_repository,
+        pipeline_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        classification_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_classification_review_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+) -> GetClassificationReviewUseCase:
+    return GetClassificationReviewUseCase(
+        project_repository, epic_repository, user_story_repository, classification_repository
+    )
+
+
+def get_update_story_classification_use_case(
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    classification_repository: ClassificationRepositoryInterface = Depends(
+        get_classification_repository
+    ),
+) -> UpdateStoryClassificationUseCase:
+    return UpdateStoryClassificationUseCase(
+        user_story_repository, classification_repository
+    )
+
+
+def get_list_project_members_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    member_repository: ProjectMemberRepositoryInterface = Depends(
+        get_project_member_repository
+    ),
+    user_repository: UserRepositoryInterface = Depends(get_user_repository),
+) -> ListProjectMembersUseCase:
+    return ListProjectMembersUseCase(project_repository, member_repository, user_repository)

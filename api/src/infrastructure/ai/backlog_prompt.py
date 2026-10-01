@@ -1,8 +1,8 @@
 import json
-import re
 
 from src.domain.exceptions import ExternalServiceException
 from src.domain.services.agent_client import EpicDraft, StoryDraft
+from src.infrastructure.ai.json_extraction import extract_json_object
 
 SYSTEM_PROMPT = (
     "Eres un analista de negocio experto en Scrum. A partir del material que "
@@ -24,7 +24,7 @@ def build_user_prompt(corpus_text: str) -> str:
 
 
 def parse_backlog_response(raw_text: str) -> list[EpicDraft]:
-    json_text = _extract_json_object(raw_text)
+    json_text = extract_json_object(raw_text)
     try:
         data = json.loads(json_text)
     except json.JSONDecodeError as exc:
@@ -70,16 +70,3 @@ def parse_backlog_response(raw_text: str) -> list[EpicDraft]:
             "del material entregado."
         )
     return epics
-
-
-def _extract_json_object(raw_text: str) -> str:
-    text = raw_text.strip()
-    fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
-    if fenced:
-        return fenced.group(1)
-
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return text[start : end + 1]
-    return text

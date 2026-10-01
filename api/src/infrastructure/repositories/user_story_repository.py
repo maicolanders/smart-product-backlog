@@ -62,6 +62,7 @@ class SqlAlchemyUserStoryRepository(UserStoryRepositoryInterface):
         model.role = story.role
         model.need = story.need
         model.benefit = story.benefit
+        model.story_type = story.story_type
         model.status = story.status
         model.assignee_id = story.assignee_id
         await self.session.commit()

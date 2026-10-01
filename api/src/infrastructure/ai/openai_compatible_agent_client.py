@@ -1,11 +1,23 @@
 from openai import APIError, APIStatusError, AsyncOpenAI
 
 from src.domain.exceptions import ExternalServiceException
-from src.domain.services.agent_client import AgentCallParams, AgentClientInterface, EpicDraft
+from src.domain.services.agent_client import (
+    AgentCallParams,
+    AgentClientInterface,
+    ClassificationResult,
+    EpicDraft,
+    StoryToClassify,
+)
 from src.infrastructure.ai.backlog_prompt import (
-    SYSTEM_PROMPT,
-    build_user_prompt,
-    parse_backlog_response,
+    SYSTEM_PROMPT as BACKLOG_SYSTEM_PROMPT,
+)
+from src.infrastructure.ai.backlog_prompt import build_user_prompt, parse_backlog_response
+from src.infrastructure.ai.classification_prompt import (
+    SYSTEM_PROMPT as CLASSIFICATION_SYSTEM_PROMPT,
+)
+from src.infrastructure.ai.classification_prompt import (
+    build_classification_prompt,
+    parse_classification_response,
 )
 
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
@@ -24,6 +36,23 @@ class OpenAICompatibleAgentClient(AgentClientInterface):
     async def generate_backlog_draft(
         self, corpus_text: str, params: AgentCallParams
     ) -> list[EpicDraft]:
+        content = await self._complete(
+            BACKLOG_SYSTEM_PROMPT, build_user_prompt(corpus_text), params
+        )
+        return parse_backlog_response(content)
+
+    async def classify_user_stories(
+        self, stories: list[StoryToClassify], params: AgentCallParams
+    ) -> list[ClassificationResult]:
+        content = await self._complete(
+            CLASSIFICATION_SYSTEM_PROMPT, build_classification_prompt(stories), params
+        )
+        valid_ids = {story.id for story in stories}
+        return parse_classification_response(content, valid_ids)
+
+    async def _complete(
+        self, system_prompt: str, user_prompt: str, params: AgentCallParams
+    ) -> str:
         base_url, api_key = self._resolve_connection(params)
         model = params.model_name or _DEFAULT_MODELS.get(params.provider, "gpt-4o-mini")
 
@@ -32,8 +61,8 @@ class OpenAICompatibleAgentClient(AgentClientInterface):
             response = await client.chat.completions.create(
                 model=model,
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": build_user_prompt(corpus_text)},
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
                 ],
                 temperature=0.2,
             )
@@ -50,7 +79,7 @@ class OpenAICompatibleAgentClient(AgentClientInterface):
         content = response.choices[0].message.content if response.choices else None
         if not content:
             raise ExternalServiceException("El agente de IA devolvió una respuesta vacía.")
-        return parse_backlog_response(content)
+        return content
 
     @staticmethod
     def _resolve_connection(params: AgentCallParams) -> tuple[str | None, str]:

@@ -24,6 +24,21 @@ class AgentCallParams:
     base_url: str | None
 
 
+@dataclass
+class StoryToClassify:
+    id: str
+    role: str | None
+    need: str | None
+    benefit: str | None
+
+
+@dataclass
+class ClassificationResult:
+    story_id: str
+    type: str
+    justification: str | None
+
+
 class AgentClientInterface(ABC):
     @abstractmethod
     async def generate_backlog_draft(
@@ -31,6 +46,14 @@ class AgentClientInterface(ABC):
     ) -> list[EpicDraft]:
         """Envía el corpus al proveedor de IA configurado y devuelve un
         borrador de Épicas con sus Historias de Usuario."""
+        pass
+
+    @abstractmethod
+    async def classify_user_stories(
+        self, stories: list[StoryToClassify], params: AgentCallParams
+    ) -> list[ClassificationResult]:
+        """Clasifica cada historia como 'IA' o 'Tradicional' (etapa 2),
+        con una justificación breve."""
         pass
 
 

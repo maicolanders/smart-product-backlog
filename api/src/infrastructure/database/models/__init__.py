@@ -6,6 +6,7 @@ incluso cuando un módulo no importa el otro modelo directamente.
 """
 
 from src.infrastructure.database.models.agent_config_model import AgentConfigModel
+from src.infrastructure.database.models.classification_model import ClassificationModel
 from src.infrastructure.database.models.epic_model import EpicModel
 from src.infrastructure.database.models.hitl_validation_model import HitlValidationModel
 from src.infrastructure.database.models.pipeline_run_model import PipelineRunModel
@@ -21,6 +22,7 @@ from src.infrastructure.database.models.user_story_model import UserStoryModel
 
 __all__ = [
     "AgentConfigModel",
+    "ClassificationModel",
     "EpicModel",
     "HitlValidationModel",
     "PipelineRunModel",
