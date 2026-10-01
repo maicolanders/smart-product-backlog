@@ -62,14 +62,16 @@ CREATE TABLE project_member (
     UNIQUE (project_id, user_id)
 );
 
--- Credenciales de proveedores de IA por proyecto. api_key_encrypted se
--- cifra en la capa de aplicación (Fernet, clave en variable de entorno)
--- antes de insertarse; jamás se guarda en texto plano. base_url es para
--- proveedores locales/self-hosted (Ollama, HuggingFace TGI, etc.), que
--- normalmente no requieren api_key.
+-- Credenciales de proveedores de IA por usuario (cuenta), no por proyecto:
+-- se configuran una vez en Configuración y quedan disponibles para analizar
+-- cualquiera de los proyectos del usuario. api_key_encrypted se cifra en la
+-- capa de aplicación (Fernet, clave en variable de entorno) antes de
+-- insertarse; jamás se guarda en texto plano. base_url es para proveedores
+-- locales/self-hosted (Ollama, HuggingFace TGI, etc.), que normalmente no
+-- requieren api_key.
 CREATE TABLE agent_config (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    user_id             UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     provider            VARCHAR(50) NOT NULL, -- 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'ollama' | 'huggingface' | 'otro'
     model_name          VARCHAR(100),
     base_url            VARCHAR(500), -- proveedores locales/self-hosted (Ollama, HF, etc.)

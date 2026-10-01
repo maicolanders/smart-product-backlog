@@ -40,6 +40,15 @@ class SqlAlchemySourceRepository(SourceRepositoryInterface):
         )
         return [self._to_domain(model) for model in result.scalars().all()]
 
+    async def update_status(self, source_id: str, status: str) -> Source:
+        model = await self.session.get(SourceModel, uuid.UUID(source_id))
+        if model is None:
+            raise ValueError(f"Fuente {source_id} no encontrada")
+        model.status = status
+        await self.session.commit()
+        await self.session.refresh(model)
+        return self._to_domain(model)
+
     @staticmethod
     def _to_domain(model: SourceModel) -> Source:
         return Source(

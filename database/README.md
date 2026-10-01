@@ -104,6 +104,15 @@ proveedores de IA locales.**
   normalmente no la requieren. `provider` admite ahora también
   `deepseek`, `ollama`, `huggingface`.
 
+**6. `agent_config` deja de estar amarrada a un proyecto.**
+`agent_config.project_id` se reemplaza por `agent_config.user_id`: la
+configuración del agente de IA se hace una vez por cuenta (en
+Configuración → Agentes de IA) y queda disponible para todos los
+proyectos del usuario, en vez de tener que repetirla proyecto por
+proyecto. Al crear o analizar un proyecto sin ningún agente configurado,
+la aplicación lo indica con un mensaje informativo (no bloqueante) en
+vez de exigir la configuración antes de continuar.
+
 ### Supuestos del ERD
 
 El diagrama original se recibió como imagen; dos tablas de unión tenían sus

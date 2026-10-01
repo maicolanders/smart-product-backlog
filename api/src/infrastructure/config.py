@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     # "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
     agent_config_encryption_key: str = "b_OIdozI7ii6h6bEtT9CsA1u31R27ToojdLRsORGRO4="
 
+    # Tamaño del modelo de faster-whisper usado para transcribir audio
+    # localmente (tiny/base/small/medium/large-v3): a mayor tamaño, mejor
+    # precisión pero más lento y más RAM. Se descarga una vez desde
+    # Hugging Face Hub y queda cacheado en disco.
+    whisper_model_size: str = "base"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

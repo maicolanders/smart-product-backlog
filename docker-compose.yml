@@ -35,10 +35,15 @@ services:
       STORAGE_ROOT: /app/storage
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
       AGENT_CONFIG_ENCRYPTION_KEY: ${AGENT_CONFIG_ENCRYPTION_KEY:?Define AGENT_CONFIG_ENCRYPTION_KEY en tu .env — ver .env.example}
+      WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-base}
     ports:
       - "8000:8000"
     volumes:
       - api_storage:/app/storage
+      # Cachea el modelo de faster-whisper (se descarga de Hugging Face Hub
+      # la primera vez que se transcribe un audio) para no re-descargarlo en
+      # cada reinicio del contenedor.
+      - whisper_model_cache:/root/.cache/huggingface
     depends_on:
       database:
         condition: service_healthy
@@ -69,3 +74,4 @@ networks:
 volumes:
   postgres_data:
   api_storage:
+  whisper_model_cache:

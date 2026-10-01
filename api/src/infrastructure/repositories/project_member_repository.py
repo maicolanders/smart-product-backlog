@@ -44,6 +44,17 @@ class SqlAlchemyProjectMemberRepository(ProjectMemberRepositoryInterface):
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
 
+    async def list_by_project(self, project_id: str) -> list[ProjectMember]:
+        try:
+            parsed_id = uuid.UUID(project_id)
+        except (ValueError, AttributeError, TypeError):
+            return []
+
+        result = await self.session.execute(
+            select(ProjectMemberModel).where(ProjectMemberModel.project_id == parsed_id)
+        )
+        return [self._to_domain(model) for model in result.scalars().all()]
+
     @staticmethod
     def _to_domain(model: ProjectMemberModel) -> ProjectMember:
         return ProjectMember(
