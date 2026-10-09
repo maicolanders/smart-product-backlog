@@ -74,6 +74,18 @@ Todos los comandos de esta sección se ejecutan desde la **raíz del repo**
 Para levantar la aplicación completa (Frontend, Backend y Base de Datos) en segundo plano:
 
 ```bash
+make up
+```
+
+`make up` ejecuta `scripts/setup-env.sh` (crea el `.env` y genera los
+secretos que sigan en `changeme-*`) y luego `docker compose up -d --build`.
+Es idempotente: si ya tienes valores reales, los respeta.
+
+Si prefieres invocar compose directamente, asegúrate antes de que el `.env`
+tenga secretos válidos:
+
+```bash
+sh scripts/setup-env.sh   # o define tú mismo los secretos en .env
 docker compose up -d --build
 ```
 
@@ -139,9 +151,18 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 `JWT_SECRET_KEY` y `AGENT_CONFIG_ENCRYPTION_KEY` no tienen un valor real
 por defecto a propósito — el servicio `api` rehúsa arrancar sin ellos (ver
-`docker-compose.yml`). Genera `JWT_SECRET_KEY` con `openssl rand -hex 32`
-y `AGENT_CONFIG_ENCRYPTION_KEY` con
-`uv run --project api python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+`docker-compose.yml`). La forma recomendada de generarlos es `make setup-env`;
+manualmente serían `openssl rand -hex 32` y
+`openssl rand -base64 32 | tr '+/' '-_'` respectivamente.
+
+`AGENT_CONFIG_ENCRYPTION_KEY` debe ser una clave **Fernet** válida: 32 bytes
+en base64 url-safe. Dejar el placeholder `changeme-...` pasa el chequeo de
+compose (la variable existe) pero rompe el cifrado, así que `Settings` la
+valida al arrancar y el contenedor falla de inmediato con un mensaje claro
+en vez de devolver un error 500 en la primera petición que la use.
+
+> ⚠️ Rotar `AGENT_CONFIG_ENCRYPTION_KEY` deja ilegibles las `api_key` ya
+> cifradas en `agent_config`; en entornos con datos, consérvala.
 
 ### Transcripción de audio (faster-whisper)
 

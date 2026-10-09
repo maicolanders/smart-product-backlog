@@ -47,6 +47,7 @@ erDiagram
     USER_STORY ||--o{ STORY_SOURCE : references
     USER_STORY ||--o{ USER_STORY_HISTORY : has
     USER ||--o{ USER_STORY : assigned_to
+    AGENT_CONFIG ||--o{ USER_STORY : assigned_to
     USER ||--o{ USER_STORY_HISTORY : changed_by
 
     SOURCE ||--o{ TRANSCRIPTION : generates
@@ -171,12 +172,14 @@ erDiagram
     USER_STORY {
         uuid id PK
         uuid epic_id FK
-        uuid assignee_id FK "responsable, -> USER.id, requerido desde etapa 2"
+        uuid assignee_id FK "responsable HU Tradicional, -> USER.id"
+        uuid agent_config_id FK "agente responsable HU IA, -> AGENT_CONFIG.id"
         string role
         text need
         text benefit
+        text_array acceptance_criteria "criterios de aceptación, en orden"
         string story_type
-        string status "draft en etapa 1; CHECK exige assignee_id fuera de draft"
+        string status "draft en etapa 1; CHECK exige assignee_id o agent_config_id fuera de draft"
     }
 
     USER_STORY_HISTORY {

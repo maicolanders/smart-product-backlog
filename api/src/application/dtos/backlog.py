@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ class UserStoryResponseDTO(BaseModel):
     role: str | None
     need: str | None
     benefit: str | None
+    acceptance_criteria: list[str]
     story_type: str | None
     status: str
     assignee_id: str | None
@@ -39,6 +40,9 @@ class UpdateUserStoryRequestDTO(BaseModel):
     role: str | None = Field(default=None, max_length=255)
     need: str | None = None
     benefit: str | None = None
+    acceptance_criteria: list[Annotated[str, Field(max_length=1000)]] | None = Field(
+        default=None, max_length=30
+    )
 
 
 class PipelineStageResponseDTO(BaseModel):

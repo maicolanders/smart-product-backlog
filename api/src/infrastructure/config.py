@@ -1,3 +1,5 @@
+from cryptography.fernet import Fernet
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,17 +21,29 @@ class Settings(BaseSettings):
     storage_root: str = "./storage"
     max_upload_size_mb: int = 50
 
-    # Clave Fernet para cifrar api_key en agent_config. El valor por
-    # defecto es SOLO para desarrollo local; en producción se define vía
-    # variable de entorno (genera una con: uv run python -c
-    # "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
-    agent_config_encryption_key: str = "b_OIdozI7ii6h6bEtT9CsA1u31R27ToojdLRsORGRO4="
+    # Clave Fernet para cifrar api_key en agent_config. Obligatoria y sin
+    # valor por defecto: una clave en el código sería un secreto versionado.
+    # Genérala con `make setup-env` (o `sh scripts/setup-env.sh`).
+    agent_config_encryption_key: str
 
     # Tamaño del modelo de faster-whisper usado para transcribir audio
     # localmente (tiny/base/small/medium/large-v3): a mayor tamaño, mejor
     # precisión pero más lento y más RAM. Se descarga una vez desde
     # Hugging Face Hub y queda cacheado en disco.
     whisper_model_size: str = "base"
+
+    @field_validator("agent_config_encryption_key")
+    @classmethod
+    def _validate_fernet_key(cls, value: str) -> str:
+        """Falla al arrancar (no en la primera petición) si la clave es inválida."""
+        try:
+            Fernet(value.encode("utf-8"))
+        except (ValueError, TypeError) as exc:
+            raise ValueError(
+                "AGENT_CONFIG_ENCRYPTION_KEY no es una clave Fernet válida "
+                "(32 bytes en base64 url-safe). Genera una con `make setup-env`."
+            ) from exc
+        return value
 
     @property
     def cors_origins_list(self) -> list[str]:

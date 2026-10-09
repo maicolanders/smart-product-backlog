@@ -10,17 +10,27 @@ SYSTEM_PROMPT = (
     "requisitos, notas de reuniones con el cliente), identifica los "
     "requisitos del sistema y agrúpalos en Épicas. Para cada Épica, genera "
     "Historias de Usuario en formato 'Como [rol], quiero [necesidad], para "
-    "[beneficio]'. Sé concreto y basado únicamente en el material entregado; "
+    "[beneficio]'. Para cada Historia de Usuario incluye además sus criterios "
+    "de aceptación: entre 2 y 5 condiciones concretas y verificables que "
+    "deben cumplirse para darla por terminada. Sé concreto y basado únicamente en el material entregado; "
     "no inventes funcionalidades que no estén sugeridas por el contenido.\n\n"
     "Responde ÚNICAMENTE con un JSON válido, sin texto adicional antes ni "
     "después, exactamente con esta forma:\n"
     '{"epics": [{"title": "string", "description": "string", '
-    '"stories": [{"role": "string", "need": "string", "benefit": "string"}]}]}'
+    '"stories": [{"role": "string", "need": "string", "benefit": "string", '
+    '"acceptance_criteria": ["string"]}]}]}'
 )
 
 
 def build_user_prompt(corpus_text: str) -> str:
     return f"Material del proyecto:\n\n{corpus_text}"
+
+
+def _parse_criteria(raw: object) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    criteria = [str(item).strip() for item in raw if isinstance(item, (str, int, float))]
+    return [criterion for criterion in criteria if criterion]
 
 
 def parse_backlog_response(raw_text: str) -> list[EpicDraft]:
@@ -48,6 +58,7 @@ def parse_backlog_response(raw_text: str) -> list[EpicDraft]:
                 role=str(story.get("role", "")).strip(),
                 need=str(story.get("need", "")).strip(),
                 benefit=str(story.get("benefit", "")).strip(),
+                acceptance_criteria=_parse_criteria(story.get("acceptance_criteria")),
             )
             for story in epic_data.get("stories", [])
             if isinstance(story, dict)

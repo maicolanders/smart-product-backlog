@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from src.domain.exceptions import BusinessRuleViolationException, EntityNotFoundException
 from src.domain.models.hitl_validation import APPROVED, HitlValidation
 from src.domain.models.pipeline_stage import COMPLETED, PENDING, STAGE_CLASIFICACION, PipelineStage
-from src.domain.models.user_story import CLASSIFIED, DRAFT
+from src.domain.models.user_story import CLASSIFIED, DRAFT, TYPE_IA
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
@@ -79,10 +79,15 @@ class ValidatePipelineStageUseCase:
                 f"{len(unclassified)} historia(s) todavía no tienen una clasificación "
                 "(IA/Tradicional). Clasifícalas antes de aprobar esta etapa."
             )
-        missing_assignee = [s for s in draft_stories if s.assignee_id is None]
+        missing_assignee = [
+            s
+            for s in draft_stories
+            if (s.agent_config_id if s.story_type == TYPE_IA else s.assignee_id) is None
+        ]
         if missing_assignee:
             raise BusinessRuleViolationException(
-                f"{len(missing_assignee)} historia(s) no tienen responsable asignado. "
+                f"{len(missing_assignee)} historia(s) no tienen responsable asignado (agente para IA, "
+                "miembro del proyecto para Tradicional). "
                 "Asígnalo antes de aprobar esta etapa."
             )
 

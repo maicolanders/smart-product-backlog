@@ -148,14 +148,16 @@ CREATE TABLE epic_history (
 CREATE TABLE user_story (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
-    assignee_id     UUID REFERENCES "user"(id) ON DELETE SET NULL, -- responsable de la HU
+    assignee_id     UUID REFERENCES "user"(id) ON DELETE SET NULL, -- responsable de la HU (Tradicional)
+    agent_config_id UUID REFERENCES agent_config(id) ON DELETE SET NULL, -- agente responsable (IA)
     role            VARCHAR(255),
     need            TEXT,
     benefit         TEXT,
+    acceptance_criteria TEXT[] NOT NULL DEFAULT '{}', -- criterios de aceptación, en orden
     story_type      VARCHAR(20), -- 'IA' | 'Tradicional'
     status          VARCHAR(50) NOT NULL DEFAULT 'draft',
     CONSTRAINT chk_user_story_assignee_by_stage2
-        CHECK (status = 'draft' OR assignee_id IS NOT NULL)
+        CHECK (status = 'draft' OR assignee_id IS NOT NULL OR agent_config_id IS NOT NULL)
 );
 
 CREATE TABLE user_story_history (
@@ -202,7 +204,7 @@ CREATE TABLE prioritization (
 CREATE INDEX idx_project_member_user ON project_member(user_id);
 CREATE INDEX idx_team_project_project ON team_project(project_id);
 CREATE INDEX idx_team_member_user ON team_member(user_id);
-CREATE INDEX idx_agent_config_project ON agent_config(project_id);
+CREATE INDEX idx_agent_config_user ON agent_config(user_id);
 CREATE INDEX idx_source_project ON source(project_id);
 CREATE INDEX idx_epic_project ON epic(project_id);
 CREATE INDEX idx_epic_history_epic ON epic_history(epic_id);
@@ -215,4 +217,4 @@ CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);
 CREATE TABLE IF NOT EXISTS alembic_version (
     version_num VARCHAR(32) NOT NULL PRIMARY KEY
 );
-INSERT INTO alembic_version (version_num) VALUES ('026b6e469694') ON CONFLICT DO NOTHING;
+INSERT INTO alembic_version (version_num) VALUES ('d5e2b8f0a3c4') ON CONFLICT DO NOTHING;

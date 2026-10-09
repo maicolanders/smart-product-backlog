@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { AlertCircle, Bot, Key, Loader2, Plus, ShieldCheck } from "lucide-react";
+import { Bot, Key, Loader2, Plus, ShieldCheck } from "lucide-react";
 
+import { Select } from "@/components/ui/select";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -101,10 +103,7 @@ function AgentesIaSection() {
         </p>
 
         {loadError && (
-          <div className="mt-5 flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <span>{loadError}</span>
-          </div>
+          <Alert className="mt-5">{loadError}</Alert>
         )}
 
         <div className="mt-6">
@@ -160,27 +159,25 @@ function AgentesIaSection() {
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor={providerId}>Proveedor</Label>
-            <select
+            <Select
               id={providerId}
               value={provider}
               onChange={(e) => handleSelectProvider(e.target.value as AgentProvider)}
-              className="h-11 rounded-sm border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
             >
               {providerOptions.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor={modelId}>Modelo</Label>
-            <select
+            <Select
               id={modelId}
               value={modelChoice}
               onChange={(e) => setModelChoice(e.target.value)}
-              className="h-11 rounded-sm border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
             >
               {modelOptions.map((model) => (
                 <option key={model} value={model}>
@@ -188,7 +185,7 @@ function AgentesIaSection() {
                 </option>
               ))}
               <option value={CUSTOM_MODEL_OPTION}>Otro (personalizado)</option>
-            </select>
+            </Select>
           </div>
 
           {isCustomModel && (
@@ -227,10 +224,7 @@ function AgentesIaSection() {
           )}
 
           {createError && (
-            <div className="flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive sm:col-span-2">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{createError}</span>
-            </div>
+            <Alert className="sm:col-span-2">{createError}</Alert>
           )}
 
           <div className="sm:col-span-2">

@@ -6,7 +6,7 @@ from src.domain.models.pipeline_stage import (
     PENDING_VALIDATION,
     STAGE_CLASIFICACION,
 )
-from src.domain.models.user_story import DRAFT, UserStory
+from src.domain.models.user_story import DRAFT, TYPE_IA, UserStory
 from src.domain.repositories.agent_config_repository import (
     AgentConfigRepositoryInterface,
 )
@@ -109,6 +109,13 @@ class ClassifyProjectStoriesUseCase:
                 )
             )
             story.story_type = result.type
+            # Una HU IA queda por defecto a cargo del agente; una Tradicional
+            # espera a que se le asigne un miembro del proyecto.
+            if result.type == TYPE_IA:
+                story.agent_config_id = config.id
+                story.assignee_id = None
+            else:
+                story.agent_config_id = None
             updated.append(await self.user_story_repository.update(story))
 
         stage = await self.pipeline_repository.get_or_create_stage(

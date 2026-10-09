@@ -7,6 +7,7 @@ class StoryDraft:
     role: str
     need: str
     benefit: str
+    acceptance_criteria: list[str] = field(default_factory=list)
 
 
 @dataclass

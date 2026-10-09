@@ -10,9 +10,11 @@ class ClassificationStoryResponseDTO(BaseModel):
     role: str | None
     need: str | None
     benefit: str | None
+    acceptance_criteria: list[str]
     story_type: str | None
     justification: str | None
     assignee_id: str | None
+    agent_config_id: str | None
     status: str
 
 
@@ -24,6 +26,7 @@ class UpdateStoryClassificationRequestDTO(BaseModel):
     story_type: Literal["IA", "Tradicional"]
     justification: str | None = None
     assignee_id: str | None = None
+    agent_config_id: str | None = None
 
 
 class ProjectMemberResponseDTO(BaseModel):

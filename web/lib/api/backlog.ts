@@ -6,6 +6,7 @@ export type ApiUserStory = {
   role: string | null;
   need: string | null;
   benefit: string | null;
+  acceptance_criteria: string[];
   story_type: string | null;
   status: string;
   assignee_id: string | null;
@@ -91,7 +92,12 @@ export async function deleteEpic(projectId: string, epicId: string): Promise<voi
 export async function updateUserStory(
   projectId: string,
   storyId: string,
-  payload: { role?: string | null; need?: string | null; benefit?: string | null }
+  payload: {
+    role?: string | null;
+    need?: string | null;
+    benefit?: string | null;
+    acceptance_criteria?: string[];
+  }
 ): Promise<ApiUserStory> {
   const response = await fetch(`/api/projects/${projectId}/stories/${storyId}`, {
     method: "PATCH",

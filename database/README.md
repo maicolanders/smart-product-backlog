@@ -48,7 +48,7 @@ Entidades principales:
 | `pipeline_run` / `pipeline_stage` | Ejecución del pipeline de 5 etapas y su avance por proyecto. |
 | `hitl_validation` | Registro de validación humana obligatoria por etapa: quién, cuándo, qué cambió. |
 | `epic` / `epic_history` | Épicas y su historial de cambios (campo, valor anterior/nuevo, quién y cuándo). |
-| `user_story` / `user_story_history` | Historias de usuario, con responsable (`assignee_id`) y su propio historial de cambios. |
+| `user_story` / `user_story_history` | Historias de usuario, con sus criterios de aceptación (`acceptance_criteria`, arreglo de texto), responsable (`assignee_id`) y su propio historial de cambios. |
 | `story_source` | Trazabilidad: referencia de cada HU al fragmento de la fuente del que salió. |
 | `classification` | Etiqueta HU-IA / HU-Tradicional de cada historia, con justificación. |
 | `estimation` | Estimación de esfuerzo por HU (método diferenciado si es HU-IA). |
@@ -72,7 +72,9 @@ Entidades principales:
 (etapa 1, recién generada) `assignee_id` puede ser nulo, pero para
 cualquier otro estado (`classified`, `estimated`, `prioritized`,
 `approved` — etapas 2 en adelante) la base de datos exige que ya tenga
-responsable. Enforcement a nivel de base de datos, no solo de aplicación.
+responsable: un usuario (`assignee_id`, HU Tradicional) o un agente de IA
+(`agent_config_id`, HU IA). Enforcement a nivel de base de datos, no solo
+de aplicación.
 
 **4. Estado de las fuentes (carga de archivos / grabación de audio).**
 `source` gana `status` (`'uploaded'` por defecto -> `'processed'`) y

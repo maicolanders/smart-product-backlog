@@ -99,6 +99,7 @@ class AnalyzeProjectSourcesUseCase:
                         role=story_draft.role,
                         need=story_draft.need,
                         benefit=story_draft.benefit,
+                        acceptance_criteria=story_draft.acceptance_criteria,
                         story_type=None,
                         status=DRAFT,
                     )

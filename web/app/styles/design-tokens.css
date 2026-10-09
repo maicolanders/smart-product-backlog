@@ -44,6 +44,7 @@
   --accent-foreground: #1d211d;
 
   --border: #e6e1d6;
+  --border-strong: #d3ccbb;      /* hover de inputs y botones outline */
   --input: #e6e1d6;
   --ring: #1b2420;
 
@@ -69,6 +70,26 @@
   --accent-text-bg: #e6e9fc;
   --accent-text-fg: #4c56d6;
 
+  /* ---- Estados semánticos (alertas, badges, validaciones) ---- */
+  --success-bg: #e3f5e9;
+  --success-fg: #1f9254;
+  --warning-bg: #fbf1dc;
+  --warning-fg: #96620b;
+  --danger-bg: #fbeceb;
+  --danger-fg: #b3261e;
+  --info-bg: #e4eefc;
+  --info-fg: #2f6fe4;
+
+  /* ---- Tipo de historia de usuario (etapa 2) ---- */
+  --accent-ia-bg: #f5eafb;       /* HU IA: violeta, misma familia que Audio */
+  --accent-ia-fg: #8a3fc0;
+  --accent-trad-bg: #e0f1f0;     /* HU Tradicional: verde azulado */
+  --accent-trad-fg: #1d7a78;
+
+  /* ---- Sombras (muy suaves; el diseño separa por espacio y color) ---- */
+  --shadow-card: 0 1px 2px rgb(29 33 29 / 0.04), 0 6px 18px -10px rgb(29 33 29 / 0.1);
+  --shadow-float: 0 10px 32px -10px rgb(29 33 29 / 0.22);
+
   /* ---- Tipografía ----
    * --font-lora / --font-geist-sans son inyectadas por next/font en
    * app/layout.tsx. Fallbacks explícitos por si se renderiza sin ellas. */
@@ -92,6 +113,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
@@ -105,6 +127,22 @@
   --color-accent-images-fg: var(--accent-images-fg);
   --color-accent-text-bg: var(--accent-text-bg);
   --color-accent-text-fg: var(--accent-text-fg);
+
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-accent-ia-bg: var(--accent-ia-bg);
+  --color-accent-ia-fg: var(--accent-ia-fg);
+  --color-accent-trad-bg: var(--accent-trad-bg);
+  --color-accent-trad-fg: var(--accent-trad-fg);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);

@@ -81,6 +81,19 @@ cd smart-product-backlog
 
 ---
 
+### Paso 2 (alternativa recomendada): Levantar todo con Docker
+Si tienes Docker Desktop, un solo comando prepara el `.env` (generando los
+secretos requeridos) y levanta base de datos, backend y frontend:
+
+```bash
+make up
+```
+
+Luego salta al final: la web queda en `http://localhost:3000` y la API en
+`http://localhost:8000/docs`. Detalles en [`docker/README.md`](./docker/README.md).
+
+---
+
 ### Paso 2: Iniciar el Backend (`api/`)
 Abre una ventana de terminal y ejecuta los siguientes comandos:
 

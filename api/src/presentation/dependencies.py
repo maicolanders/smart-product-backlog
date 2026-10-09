@@ -515,9 +515,18 @@ def get_update_story_classification_use_case(
     classification_repository: ClassificationRepositoryInterface = Depends(
         get_classification_repository
     ),
+    project_member_repository: ProjectMemberRepositoryInterface = Depends(
+        get_project_member_repository
+    ),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
 ) -> UpdateStoryClassificationUseCase:
     return UpdateStoryClassificationUseCase(
-        user_story_repository, classification_repository
+        user_story_repository,
+        classification_repository,
+        project_member_repository,
+        agent_config_repository,
     )
 
 

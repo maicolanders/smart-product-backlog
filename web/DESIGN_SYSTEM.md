@@ -42,6 +42,22 @@ documento explica qué significan y cómo se usan.
 | Imágenes | `#E4EEFC` (azul claro) | `#2F6FE4` (azul) |
 | Texto adicional | `#E6E9FC` (azul-índigo claro) | `#4C56D6` (índigo) |
 
+**Estados semánticos** (alertas, badges, validaciones) y **tipo de historia**
+(etapa 2). Cada par fondo/texto cumple contraste AA para texto pequeño:
+
+| Token | Fondo | Texto/icono | Uso |
+| :--- | :--- | :--- | :--- |
+| `--success-*` | `#E3F5E9` | `#1F9254` | Etapa aprobada, criterio cumplido, paso completado |
+| `--warning-*` | `#FBF1DC` | `#96620B` | Pendientes: sin clasificar, sin responsable |
+| `--danger-*` | `#FBECEB` | `#B3261E` | Errores, acciones destructivas (rechazar, eliminar) |
+| `--info-*` | `#E4EEFC` | `#2F6FE4` | Información neutra, contadores destacados |
+| `--accent-ia-*` | `#F5EAFB` | `#8A3FC0` | Historia de tipo **IA** |
+| `--accent-trad-*` | `#E0F1F0` | `#1D7A78` | Historia de tipo **Tradicional** |
+
+`--border-strong` (`#D3CCBB`) es el borde en hover de inputs y botones
+outline. Sombras: `--shadow-card` (tarjetas, casi imperceptible) y
+`--shadow-float` (barras fijas como la validación HITL).
+
 El estado "seleccionado" de una card de categoría (ver "Documentos" en la
 referencia) usa borde discontinuo (`border-dashed`) en el color de tinta
 primaria o el color de la categoría, sobre el mismo fondo pastel.
@@ -200,6 +216,33 @@ mezclar sets):
 
 ---
 
+### Primitivos (`components/ui/`)
+- **`Button`**: variantes `default` (CTA), `secondary`, `outline`, `ghost`,
+  `destructive` (rechazar/eliminar con confirmación) y `link`. Tamaños
+  `sm` (32px), `default` (40px), `lg` (44px), `icon` e `icon-sm` para
+  acciones de fila (editar, eliminar). No usar `<button>` sueltos.
+- **`Input` / `Textarea` / `Select`**: misma altura (40px), borde y foco.
+  `Select` envuelve el `<select>` nativo; no estilizar selects a mano.
+- **`Badge`**: `default`, `outline`, `success`, `warning`, `danger`, `info`,
+  `ia`, `tradicional`.
+- **`Alert`**: mensajes de error/aviso/éxito/información en línea.
+- **`PageHeader`**: eyebrow + H1 + descripción + acción principal; todas
+  las páginas de la app lo usan con contenedor `max-w-4xl py-6`.
+
+### Listas y tablas
+- Listas dentro de tarjeta: filas separadas por `divide-y`, sin cajas
+  anidadas; cabecera de la tarjeta con fondo `secondary/35`.
+- Tablas: cabecera en mayúsculas pequeñas sobre `secondary/40`, cifras
+  alineadas a la derecha con `tabular-nums`; en móvil se sustituyen por una
+  lista apilada.
+
+### Validación HITL
+- `components/pipeline/hitl-validation-bar.tsx`: barra fija al pie
+  (`sticky bottom-4`, `--shadow-float`) con Rechazar (`destructive`) y
+  Aprobar (`default`). Reutilizarla en cada etapa del pipeline.
+
+---
+
 ## 7. Cómo lo deben usar los agentes
 
 1. Cuando arranque el desarrollo del frontend, importar
@@ -213,6 +256,7 @@ mezclar sets):
    con paso numerado, badge de categoría, dropzone, botón pill) en vez de
    crear variantes ad-hoc — así lo pide `AGENTS.md` (regla de reutilización
    de patrones).
-4. Este documento cubre solo la pantalla "Nuevo proyecto" (light mode). Si
+4. Este documento parte de la pantalla "Nuevo proyecto" (light mode) y se
+   amplió con los patrones de listado, etapas y validación HITL. Si
    llegan más pantallas o un modo oscuro, ampliar aquí antes de
    implementar, no inventar valores en el componente.

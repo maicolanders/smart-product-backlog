@@ -15,6 +15,7 @@ class UpdateUserStoryUseCase:
         role: str | None,
         need: str | None,
         benefit: str | None,
+        acceptance_criteria: list[str] | None = None,
     ) -> UserStory:
         story = await self.user_story_repository.get_by_id(str(story_id))
         if not story:
@@ -22,4 +23,9 @@ class UpdateUserStoryUseCase:
         story.role = role
         story.need = need
         story.benefit = benefit
+        # None = no se enviaron criterios: se conservan los que ya tenía.
+        if acceptance_criteria is not None:
+            story.acceptance_criteria = [
+                criterion.strip() for criterion in acceptance_criteria if criterion.strip()
+            ]
         return await self.user_story_repository.update(story)

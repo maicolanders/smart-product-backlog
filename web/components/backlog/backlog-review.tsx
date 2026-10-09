@@ -1,28 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   ArrowRight,
   Check,
   CheckCircle2,
+  Layers,
   Loader2,
   Pencil,
   Trash2,
   X,
 } from "lucide-react";
 
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import {
+  AcceptanceCriteriaEditor,
+  AcceptanceCriteriaList,
+  cleanCriteria,
+} from "@/components/backlog/acceptance-criteria";
+import { CollapseToggle } from "@/components/backlog/collapse-toggle";
+import { StoryStatement } from "@/components/backlog/story-statement";
+import { HitlValidationBar } from "@/components/pipeline/hitl-validation-bar";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import {
   deleteEpic,
   deleteUserStory,
+  getPipelineStatus,
   getProjectBacklog,
   updateEpic,
   updateUserStory,
@@ -31,14 +44,18 @@ import {
   type ApiUserStory,
 } from "@/lib/api/backlog";
 
+const dangerIconClass = "text-muted-foreground hover:bg-danger-bg hover:text-danger-fg";
+
 function StoryRow({
   projectId,
   story,
+  readOnly,
   onChanged,
   onDeleted,
 }: {
   projectId: string;
   story: ApiUserStory;
+  readOnly: boolean;
   onChanged: (story: ApiUserStory) => void;
   onDeleted: (storyId: string) => void;
 }) {
@@ -46,6 +63,7 @@ function StoryRow({
   const [role, setRole] = useState(story.role ?? "");
   const [need, setNeed] = useState(story.need ?? "");
   const [benefit, setBenefit] = useState(story.benefit ?? "");
+  const [criteria, setCriteria] = useState(story.acceptance_criteria);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +72,13 @@ function StoryRow({
     setError(null);
     setIsSaving(true);
     try {
-      const updated = await updateUserStory(projectId, story.id, { role, need, benefit });
+      const updated = await updateUserStory(projectId, story.id, {
+        role,
+        need,
+        benefit,
+        acceptance_criteria: cleanCriteria(criteria),
+      });
+      setCriteria(updated.acceptance_criteria);
       onChanged(updated);
       setIsEditing(false);
     } catch (err) {
@@ -77,23 +101,34 @@ function StoryRow({
 
   if (isEditing) {
     return (
-      <li className="rounded-md border border-primary/40 bg-secondary/30 p-3.5">
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs">Rol</Label>
+      <li className="bg-secondary/40 px-5 py-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <Label className="text-xs">Como (rol)</Label>
             <Input value={role} onChange={(e) => setRole(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1">
-            <Label className="text-xs">Necesidad</Label>
-            <Input value={need} onChange={(e) => setNeed(e.target.value)} />
+            <Label className="text-xs">Quiero (necesidad)</Label>
+            <Textarea
+              value={need}
+              onChange={(e) => setNeed(e.target.value)}
+              className="min-h-20 text-sm"
+            />
           </div>
           <div className="flex flex-col gap-1">
-            <Label className="text-xs">Beneficio</Label>
-            <Input value={benefit} onChange={(e) => setBenefit(e.target.value)} />
+            <Label className="text-xs">Para (beneficio)</Label>
+            <Textarea
+              value={benefit}
+              onChange={(e) => setBenefit(e.target.value)}
+              className="min-h-20 text-sm"
+            />
           </div>
         </div>
-        {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-        <div className="mt-2.5 flex justify-end gap-2">
+        <div className="mt-3">
+          <AcceptanceCriteriaEditor value={criteria} onChange={setCriteria} />
+        </div>
+        {error && <Alert className="mt-3">{error}</Alert>}
+        <div className="mt-3 flex justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
             <X /> Cancelar
           </Button>
@@ -107,30 +142,32 @@ function StoryRow({
   }
 
   return (
-    <li className="flex items-start justify-between gap-3 rounded-md border border-border bg-background/60 px-3.5 py-2.5">
-      <p className="min-w-0 flex-1 text-sm text-foreground">
-        Como <span className="font-medium">{story.role || "—"}</span>, quiero{" "}
-        <span className="font-medium">{story.need || "—"}</span>, para{" "}
-        <span className="font-medium">{story.benefit || "—"}</span>
-      </p>
-      <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
+    <li className="group flex items-start justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/25">
+      <div className="min-w-0 flex-1">
+        <StoryStatement story={story} />
+        <AcceptanceCriteriaList criteria={story.acceptance_criteria} />
+        {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      </div>
+      <div className={readOnly ? "hidden" : "flex shrink-0 items-center gap-0.5"}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={() => setIsEditing(true)}
           aria-label="Editar historia"
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground"
         >
-          <Pencil className="size-3.5" />
-        </button>
-        <button
-          type="button"
+          <Pencil />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={handleDelete}
           disabled={isDeleting}
           aria-label="Eliminar historia"
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+          className={dangerIconClass}
         >
-          {isDeleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-        </button>
+          {isDeleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+        </Button>
       </div>
     </li>
   );
@@ -139,16 +176,20 @@ function StoryRow({
 function EpicCard({
   projectId,
   epic,
+  readOnly,
   onDeleted,
 }: {
   projectId: string;
   epic: ApiEpic;
+  readOnly: boolean;
   onDeleted: (epicId: string) => void;
 }) {
   const [title, setTitle] = useState(epic.title);
   const [description, setDescription] = useState(epic.description ?? "");
   const [stories, setStories] = useState(epic.stories);
   const [isEditingHeader, setIsEditingHeader] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
+  const storiesId = `epic-stories-${epic.id}`;
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -183,15 +224,24 @@ function EpicCard({
   }
 
   return (
-    <Card className="p-6">
-      <div className="flex items-start justify-between gap-4">
+    <Card className="overflow-hidden">
+      <div
+        className={cn(
+          "flex items-start justify-between gap-4 bg-secondary/35 py-4 pl-3 pr-5",
+          isOpen && "border-b border-border"
+        )}
+      >
         {isEditingHeader ? (
-          <div className="flex-1 flex flex-col gap-2">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="flex flex-1 flex-col gap-2">
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label="Título de la épica"
+            />
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="min-h-16"
+              className="min-h-16 text-sm"
               placeholder="Descripción (opcional)"
             />
             <div className="flex justify-end gap-2">
@@ -206,48 +256,63 @@ function EpicCard({
           </div>
         ) : (
           <>
-            <div>
-              <h3 className="font-display text-lg text-foreground">{title}</h3>
-              {description && (
-                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-              )}
+            <div className="flex min-w-0 items-start gap-2">
+              <CollapseToggle
+                isOpen={isOpen}
+                onToggle={() => setIsOpen((open) => !open)}
+                controls={storiesId}
+              />
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-text-bg">
+                <Layers className="size-4 text-accent-text-fg" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-lg leading-snug text-foreground">{title}</h3>
+                  <Badge>
+                    {stories.length} historia{stories.length === 1 ? "" : "s"}
+                  </Badge>
+                </div>
+                {description && (
+                  <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+                )}
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
+            <div className={readOnly ? "hidden" : "flex shrink-0 items-center gap-0.5"}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => setIsEditingHeader(true)}
                 aria-label="Editar épica"
-                className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
               >
-                <Pencil className="size-4" />
-              </button>
-              <button
-                type="button"
+                <Pencil />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={handleDeleteEpic}
                 disabled={isDeleting}
                 aria-label="Eliminar épica"
-                className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                className={dangerIconClass}
               >
-                {isDeleting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
-              </button>
+                {isDeleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              </Button>
             </div>
           </>
         )}
       </div>
 
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      {error && <Alert className="mx-5 mt-3">{error}</Alert>}
 
+      {/* Se oculta en vez de desmontar para no perder una edición en curso. */}
       {stories.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul id={storiesId} hidden={!isOpen} className="divide-y divide-border/70">
           {stories.map((story) => (
             <StoryRow
               key={story.id}
               projectId={projectId}
               story={story}
+              readOnly={readOnly}
               onChanged={(updated) =>
                 setStories((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
               }
@@ -258,7 +323,7 @@ function EpicCard({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p id={storiesId} hidden={!isOpen} className="px-5 py-4 text-sm text-muted-foreground">
           Esta épica ya no tiene historias.
         </p>
       )}
@@ -275,12 +340,16 @@ function BacklogReview({ projectId }: { projectId: string }) {
   const [isValidating, setIsValidating] = useState(false);
   const [validateError, setValidateError] = useState<string | null>(null);
   const [approved, setApproved] = useState(false);
-  const [showRejectNotes, setShowRejectNotes] = useState(false);
-  const [rejectNotes, setRejectNotes] = useState("");
 
   useEffect(() => {
-    getProjectBacklog(projectId)
-      .then((data) => setEpics(data.epics))
+    Promise.all([getProjectBacklog(projectId), getPipelineStatus(projectId)])
+      .then(([data, pipeline]) => {
+        setEpics(data.epics);
+        // Una etapa ya aprobada se muestra en solo lectura.
+        setApproved(
+          pipeline.stages.some((s) => s.stage_number === 1 && s.status === "completed")
+        );
+      })
       .catch((err) =>
         setLoadError(err instanceof ApiError ? err.message : "No pudimos cargar el backlog.")
       )
@@ -295,6 +364,8 @@ function BacklogReview({ projectId }: { projectId: string }) {
     try {
       await validateStage1(projectId, "approved");
       setApproved(true);
+      // Refresca el layout para desbloquear la etapa 2 en la navegación.
+      router.refresh();
     } catch (err) {
       setValidateError(
         err instanceof ApiError ? err.message : "No pudimos registrar la aprobación."
@@ -304,75 +375,42 @@ function BacklogReview({ projectId }: { projectId: string }) {
     }
   }
 
-  async function handleReject() {
+  async function handleReject(notes: string) {
     setValidateError(null);
     setIsValidating(true);
     try {
-      await validateStage1(projectId, "rejected", rejectNotes || undefined);
+      await validateStage1(projectId, "rejected", notes || undefined);
       router.push(`/nuevo-proyecto?proyecto=${projectId}`);
+      return true;
     } catch (err) {
       setValidateError(
         err instanceof ApiError ? err.message : "No pudimos registrar el rechazo."
       );
       setIsValidating(false);
+      return false;
     }
   }
 
-  if (approved) {
-    return (
-      <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-24 text-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-accent-docs-bg">
-          <CheckCircle2 className="size-6 text-accent-docs-fg" />
-        </span>
-        <h1 className="font-display text-2xl text-foreground">
-          Etapa 1 aprobada
-        </h1>
-        <p className="max-w-md text-muted-foreground">
-          El borrador de épicas e historias de usuario quedó validado. Ahora puedes
-          clasificar cada historia como IA o Tradicional en la etapa 2.
-        </p>
-        <div className="mt-2 flex flex-col items-center gap-2 sm:flex-row">
-          <Button asChild size="lg">
-            <a href={`/proyectos/${projectId}/clasificacion`}>
-              Continuar a Clasificación
-              <ArrowRight />
-            </a>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <a href="/proyectos">Volver a mis proyectos</a>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 py-10">
-      <div>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Etapa 1 · Generación de HU
-        </span>
-        <h1 className="mt-3 font-display text-3xl text-foreground sm:text-4xl">
-          Revisa el borrador generado
-        </h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">
-          La IA agrupó el material de tus fuentes en épicas e historias de usuario.
-          Edita o elimina lo que no aplique antes de aprobar esta etapa.
-        </p>
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
+      <PageHeader
+        eyebrow="Etapa 1 · Generación de HU"
+        title="Revisa el borrador generado"
+        description="La IA agrupó el material de tus fuentes en épicas e historias de usuario. Edita o elimina lo que no aplique antes de aprobar esta etapa."
+      >
         {!isLoading && !loadError && (
-          <div className="mt-3 flex items-center gap-2">
-            <Badge variant="outline">{epics.length} épicas</Badge>
-            <Badge variant="outline">{totalStories} historias</Badge>
-          </div>
+          <>
+            <Badge variant="info">
+              {epics.length} épica{epics.length === 1 ? "" : "s"}
+            </Badge>
+            <Badge>
+              {totalStories} historia{totalStories === 1 ? "" : "s"}
+            </Badge>
+          </>
         )}
-      </div>
+      </PageHeader>
 
-      {loadError && (
-        <div className="flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{loadError}</span>
-        </div>
-      )}
+      {loadError && <Alert>{loadError}</Alert>}
 
       {isLoading ? (
         <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
@@ -390,6 +428,7 @@ function BacklogReview({ projectId }: { projectId: string }) {
               key={epic.id}
               projectId={projectId}
               epic={epic}
+              readOnly={approved}
               onDeleted={(epicId) =>
                 setEpics((prev) => prev.filter((e) => e.id !== epicId))
               }
@@ -398,56 +437,38 @@ function BacklogReview({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      {!isLoading && epics.length > 0 && (
-        <Card className="p-6 sm:p-8">
-          <h2 className="font-display text-lg text-foreground">
-            ¿El borrador refleja bien el material cargado?
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Aprobar cierra esta etapa. Rechazar la devuelve a pendiente para volver a
-            analizar o seguir ajustando manualmente.
-          </p>
-
-          {showRejectNotes && (
-            <div className="mt-4 flex flex-col gap-2">
-              <Label htmlFor="reject-notes">¿Qué le falta o sobra? (opcional)</Label>
-              <Textarea
-                id="reject-notes"
-                value={rejectNotes}
-                onChange={(e) => setRejectNotes(e.target.value)}
-                placeholder="Ej. faltan historias sobre facturación, la épica de reportes está incompleta..."
-              />
-            </div>
-          )}
-
-          {validateError && (
-            <div className="mt-4 flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{validateError}</span>
-            </div>
-          )}
-
-          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {showRejectNotes ? (
-              <Button variant="outline" onClick={handleReject} disabled={isValidating}>
-                {isValidating ? <Loader2 className="animate-spin" /> : <X />}
-                Confirmar rechazo
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => setShowRejectNotes(true)}
-                disabled={isValidating}
-              >
-                <X /> Rechazar
-              </Button>
-            )}
-            <Button onClick={handleApprove} disabled={isValidating}>
-              {isValidating ? <Loader2 className="animate-spin" /> : <Check />}
-              Aprobar etapa 1
-            </Button>
+      {!isLoading && approved && (
+        <Card className="flex flex-col items-start gap-3 border-success-fg/20 bg-success-bg/50 p-5 sm:flex-row sm:items-center">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-bg">
+            <CheckCircle2 className="size-5 text-success-fg" />
+          </span>
+          <div className="flex-1">
+            <h2 className="text-sm font-semibold text-foreground">Etapa 1 aprobada</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              El borrador de épicas e historias quedó validado. Continúa clasificando cada
+              historia como IA o Tradicional.
+            </p>
           </div>
+          <Button asChild>
+            <Link href={`/proyectos/${projectId}/clasificacion`}>
+              Continuar a Clasificación
+              <ArrowRight />
+            </Link>
+          </Button>
         </Card>
+      )}
+
+      {!isLoading && !approved && epics.length > 0 && (
+        <HitlValidationBar
+          title="Validación HITL 1 · ¿El borrador refleja bien el material cargado?"
+          description="Aprobar cierra esta etapa. Rechazar la devuelve a pendiente para volver a analizar."
+          approveLabel="Aprobar etapa 1"
+          rejectPlaceholder="Ej. faltan historias sobre facturación, la épica de reportes está incompleta..."
+          error={validateError}
+          isValidating={isValidating}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />
       )}
     </div>
   );

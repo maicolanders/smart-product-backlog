@@ -17,9 +17,11 @@ class SqlAlchemyUserStoryRepository(UserStoryRepositoryInterface):
             id=story.id,
             epic_id=story.epic_id,
             assignee_id=story.assignee_id,
+            agent_config_id=story.agent_config_id,
             role=story.role,
             need=story.need,
             benefit=story.benefit,
+            acceptance_criteria=story.acceptance_criteria,
             story_type=story.story_type,
             status=story.status,
         )
@@ -62,9 +64,11 @@ class SqlAlchemyUserStoryRepository(UserStoryRepositoryInterface):
         model.role = story.role
         model.need = story.need
         model.benefit = story.benefit
+        model.acceptance_criteria = story.acceptance_criteria
         model.story_type = story.story_type
         model.status = story.status
         model.assignee_id = story.assignee_id
+        model.agent_config_id = story.agent_config_id
         await self.session.commit()
         await self.session.refresh(model)
         return self._to_domain(model)
@@ -81,9 +85,11 @@ class SqlAlchemyUserStoryRepository(UserStoryRepositoryInterface):
             id=model.id,
             epic_id=model.epic_id,
             assignee_id=model.assignee_id,
+            agent_config_id=model.agent_config_id,
             role=model.role,
             need=model.need,
             benefit=model.benefit,
+            acceptance_criteria=list(model.acceptance_criteria or []),
             story_type=model.story_type,
             status=model.status,
         )

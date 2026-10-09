@@ -77,6 +77,7 @@ def _to_story_response(story: UserStory) -> UserStoryResponseDTO:
         role=story.role,
         need=story.need,
         benefit=story.benefit,
+        acceptance_criteria=story.acceptance_criteria,
         story_type=story.story_type,
         status=story.status,
         assignee_id=str(story.assignee_id) if story.assignee_id else None,
@@ -95,9 +96,13 @@ def _to_classification_review_response(
                 role=story.role,
                 need=story.need,
                 benefit=story.benefit,
+                acceptance_criteria=story.acceptance_criteria,
                 story_type=story.story_type,
                 justification=classification.justification if classification else None,
                 assignee_id=str(story.assignee_id) if story.assignee_id else None,
+                agent_config_id=(
+                    str(story.agent_config_id) if story.agent_config_id else None
+                ),
                 status=story.status,
             )
             for epic, story, classification in rows
@@ -211,7 +216,11 @@ async def update_user_story(
 ):
     try:
         story = await use_case.execute(
-            story_id, payload.role, payload.need, payload.benefit
+            story_id,
+            payload.role,
+            payload.need,
+            payload.benefit,
+            payload.acceptance_criteria,
         )
     except EntityNotFoundException as exc:
         raise HTTPException(
@@ -371,19 +380,32 @@ async def update_story_classification(
 ):
     try:
         assignee_id = UUID(payload.assignee_id) if payload.assignee_id else None
+        agent_config_id = (
+            UUID(payload.agent_config_id) if payload.agent_config_id else None
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="assignee_id debe ser un UUID válido",
+            detail="assignee_id y agent_config_id deben ser UUIDs válidos",
         ) from exc
 
     try:
         story = await use_case.execute(
-            story_id, payload.story_type, payload.justification, assignee_id
+            project_id,
+            current_user.id,
+            story_id,
+            payload.story_type,
+            payload.justification,
+            assignee_id,
+            agent_config_id,
         )
     except EntityNotFoundException as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except BusinessRuleViolationException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
 
     return ClassificationStoryResponseDTO(
@@ -393,9 +415,11 @@ async def update_story_classification(
         role=story.role,
         need=story.need,
         benefit=story.benefit,
+        acceptance_criteria=story.acceptance_criteria,
         story_type=story.story_type,
         justification=payload.justification,
         assignee_id=str(story.assignee_id) if story.assignee_id else None,
+        agent_config_id=str(story.agent_config_id) if story.agent_config_id else None,
         status=story.status,
     )
 

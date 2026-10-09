@@ -7,7 +7,7 @@ import { UserMenu } from "@/components/app-shell/user-menu";
 
 function Topbar({ user }: { user: ApiUser }) {
   return (
-    <header className="flex items-center justify-between gap-3 px-6 py-5 sm:px-10">
+    <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8">
       <MobileNav />
       <div className="ml-auto flex items-center gap-3">
         <Button

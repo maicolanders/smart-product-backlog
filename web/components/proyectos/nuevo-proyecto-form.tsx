@@ -12,17 +12,19 @@ import {
   ArrowRight,
   Sparkles,
   X,
-  AlertCircle,
   Loader2,
   Info,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PageHeader } from "@/components/ui/page-header";
 import { StepBadge } from "@/components/ui/step-badge";
 import { AudioRecorder } from "@/components/proyectos/audio-recorder";
 import { SourceHistoryList } from "@/components/proyectos/source-history-list";
@@ -272,20 +274,12 @@ function NewProjectForm() {
   );
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 py-10">
-      <div>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Nuevo proyecto
-        </span>
-        <h1 className="mt-3 font-display text-3xl text-foreground sm:text-4xl">
-          Comencemos a conocer tu proyecto
-        </h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">
-          Comparte tus ideas, entrevistas, documentos y notas. Nuestra IA analizará la
-          información para ayudarte a identificar y estructurar los requisitos de tu
-          sistema.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
+      <PageHeader
+        eyebrow="Nuevo proyecto"
+        title="Comencemos a conocer tu proyecto"
+        description="Comparte tus ideas, entrevistas, documentos y notas. Nuestra IA analizará la información para ayudarte a identificar y estructurar los requisitos de tu sistema."
+      />
 
       {hasAgentConfig === false && (
         <div className="flex items-start gap-2.5 rounded-lg border border-accent-audio-fg/20 bg-accent-audio-bg px-4 py-3 text-sm text-accent-audio-fg">
@@ -328,29 +322,27 @@ function NewProjectForm() {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="project-type">Tipo de proyecto</Label>
-            <select
+            <Select
               id="project-type"
               value={projectType}
               disabled={!!projectId}
               onChange={(e) => setProjectType(e.target.value)}
-              className="h-11 rounded-sm border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Selecciona una opción</option>
               <option value="web">Aplicación web</option>
               <option value="mobile">Aplicación móvil</option>
               <option value="interno">Sistema interno</option>
               <option value="otro">Otro</option>
-            </select>
+            </Select>
           </div>
           {teams.length > 0 && (
             <div className="flex flex-col gap-2">
               <Label htmlFor="project-team">Equipo (opcional)</Label>
-              <select
+              <Select
                 id="project-team"
                 value={teamId}
                 disabled={!!projectId}
                 onChange={(e) => setTeamId(e.target.value)}
-                className="h-11 rounded-sm border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">Sin equipo</option>
                 {teams.map((team) => (
@@ -358,7 +350,7 @@ function NewProjectForm() {
                     {team.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -548,10 +540,7 @@ function NewProjectForm() {
         )}
 
         {error && (
-          <div className="mt-5 flex items-start gap-2 rounded-md bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <span>{error}</span>
-          </div>
+          <Alert className="mt-5">{error}</Alert>
         )}
       </Card>
 

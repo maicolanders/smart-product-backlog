@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar user={user} />
-        <main className="flex-1 px-6 pb-16 sm:px-10">{children}</main>
+        <main className="flex-1 px-4 pb-12 sm:px-8">{children}</main>
       </div>
     </div>
   );

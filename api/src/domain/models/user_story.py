@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 DRAFT = "draft"
@@ -18,3 +18,5 @@ class UserStory:
     story_type: str | None
     status: str
     assignee_id: UUID | None = None
+    agent_config_id: UUID | None = None
+    acceptance_criteria: list[str] = field(default_factory=list)

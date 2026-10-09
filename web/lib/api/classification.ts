@@ -9,9 +9,11 @@ export type ApiClassificationStory = {
   role: string | null;
   need: string | null;
   benefit: string | null;
+  acceptance_criteria: string[];
   story_type: StoryType | null;
   justification: string | null;
   assignee_id: string | null;
+  agent_config_id: string | null;
   status: string;
 };
 
@@ -58,7 +60,12 @@ export async function getClassificationReview(
 export async function updateStoryClassification(
   projectId: string,
   storyId: string,
-  payload: { story_type: StoryType; justification?: string | null; assignee_id?: string | null }
+  payload: {
+    story_type: StoryType;
+    justification?: string | null;
+    assignee_id?: string | null;
+    agent_config_id?: string | null;
+  }
 ): Promise<ApiClassificationStory> {
   const response = await fetch(
     `/api/projects/${projectId}/stories/${storyId}/classification`,
