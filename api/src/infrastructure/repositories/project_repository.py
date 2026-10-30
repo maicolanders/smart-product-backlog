@@ -39,6 +39,14 @@ class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
 
+    async def update_settings(self, project_id: str, settings: dict) -> Project:
+        model = await self.session.get(ProjectModel, uuid.UUID(project_id))
+        # Se asigna un dict nuevo para que SQLAlchemy detecte el cambio en el JSONB.
+        model.settings = dict(settings)
+        await self.session.commit()
+        await self.session.refresh(model)
+        return self._to_domain(model)
+
     async def list_by_user(
         self,
         user_id: str,

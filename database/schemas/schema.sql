@@ -188,17 +188,30 @@ CREATE TABLE classification (
 CREATE TABLE estimation (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
-    effort          DECIMAL(10, 2),
-    uncertainty     DECIMAL(5, 2),
-    factors         JSONB
+    effort          DECIMAL(10, 2), -- puntaje preliminar calculado por el backend (no horas ni SP)
+    uncertainty     DECIMAL(5, 2),  -- valor del factor incertidumbre (1-5)
+    factors         JSONB NOT NULL DEFAULT '[]', -- [{key, value 1-5 | null, justification}]
+    questions       JSONB NOT NULL DEFAULT '[]', -- preguntas previas del agente: [{question, answer}]
+    confidence      VARCHAR(10),    -- 'baja' | 'media' | 'alta'
+    story_points    INT,            -- banda Fibonacci; NULL si falta un factor o es spike
+    needs_spike     BOOLEAN NOT NULL DEFAULT FALSE,
+    adjusted_by_user BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT uq_estimation_story_id UNIQUE (story_id)
 );
 
 CREATE TABLE prioritization (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     story_id        UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
     method          VARCHAR(50) NOT NULL, -- 'MoSCoW' | 'WSJF' | 'valor_esfuerzo'
-    score           DECIMAL(10, 4),
-    priority        INT
+    score           DECIMAL(10, 4), -- puntaje del método; NULL si falta algún dato
+    priority        INT,            -- posición en el backlog (1 = más prioritaria)
+    factors         JSONB NOT NULL DEFAULT '[]', -- valor, urgencia, reducción de riesgo: [{key, value 1-5 | null, justification}]
+    moscow          VARCHAR(10),    -- 'Must' | 'Should' | 'Could' | 'Won''t'
+    moscow_justification TEXT,
+    questions       JSONB NOT NULL DEFAULT '[]', -- preguntas previas del agente: [{question, answer}]
+    confidence      VARCHAR(10),    -- 'baja' | 'media' | 'alta'
+    adjusted_by_user BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT uq_prioritization_story_id UNIQUE (story_id)
 );
 
 CREATE INDEX idx_project_member_user ON project_member(user_id);

@@ -3,6 +3,8 @@ from uuid import UUID
 
 DRAFT = "draft"
 CLASSIFIED = "classified"
+ESTIMATED = "estimated"
+PRIORITIZED = "prioritized"
 
 TYPE_IA = "IA"
 TYPE_TRADICIONAL = "Tradicional"

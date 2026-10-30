@@ -10,8 +10,8 @@ export type ProjectStage = {
 export const PROJECT_STAGES: ProjectStage[] = [
   { number: 1, label: "Generación de HU", slug: "backlog" },
   { number: 2, label: "Clasificación", slug: "clasificacion" },
-  { number: 3, label: "Estimación", slug: null },
-  { number: 4, label: "Priorización", slug: null },
+  { number: 3, label: "Estimación", slug: "estimacion" },
+  { number: 4, label: "Priorización", slug: "priorizacion" },
 ];
 
 export function sourcesHref(projectId: string): string {

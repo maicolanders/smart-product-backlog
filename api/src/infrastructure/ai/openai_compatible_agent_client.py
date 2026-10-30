@@ -6,7 +6,11 @@ from src.domain.services.agent_client import (
     AgentClientInterface,
     ClassificationResult,
     EpicDraft,
+    EstimationResult,
+    PrioritizationResult,
     StoryToClassify,
+    StoryToEstimate,
+    StoryToPrioritize,
 )
 from src.infrastructure.ai.backlog_prompt import (
     SYSTEM_PROMPT as BACKLOG_SYSTEM_PROMPT,
@@ -18,6 +22,20 @@ from src.infrastructure.ai.classification_prompt import (
 from src.infrastructure.ai.classification_prompt import (
     build_classification_prompt,
     parse_classification_response,
+)
+from src.infrastructure.ai.estimation_prompt import (
+    SYSTEM_PROMPT as ESTIMATION_SYSTEM_PROMPT,
+)
+from src.infrastructure.ai.estimation_prompt import (
+    build_estimation_prompt,
+    parse_estimation_response,
+)
+from src.infrastructure.ai.prioritization_prompt import (
+    SYSTEM_PROMPT as PRIORITIZATION_SYSTEM_PROMPT,
+)
+from src.infrastructure.ai.prioritization_prompt import (
+    build_prioritization_prompt,
+    parse_prioritization_response,
 )
 
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
@@ -49,6 +67,26 @@ class OpenAICompatibleAgentClient(AgentClientInterface):
         )
         valid_ids = {story.id for story in stories}
         return parse_classification_response(content, valid_ids)
+
+    async def estimate_user_stories(
+        self, stories: list[StoryToEstimate], project_context: str, params: AgentCallParams
+    ) -> list[EstimationResult]:
+        content = await self._complete(
+            ESTIMATION_SYSTEM_PROMPT,
+            build_estimation_prompt(stories, project_context),
+            params,
+        )
+        return parse_estimation_response(content, {s.id: s.story_type for s in stories})
+
+    async def prioritize_user_stories(
+        self, stories: list[StoryToPrioritize], project_context: str, params: AgentCallParams
+    ) -> list[PrioritizationResult]:
+        content = await self._complete(
+            PRIORITIZATION_SYSTEM_PROMPT,
+            build_prioritization_prompt(stories, project_context),
+            params,
+        )
+        return parse_prioritization_response(content, {story.id for story in stories})
 
     async def _complete(
         self, system_prompt: str, user_prompt: str, params: AgentCallParams

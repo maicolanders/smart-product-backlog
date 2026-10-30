@@ -10,6 +10,12 @@ from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.use_cases.add_team_member import AddTeamMemberUseCase
+from src.application.use_cases.answer_estimation_questions import (
+    AnswerEstimationQuestionsUseCase,
+)
+from src.application.use_cases.answer_prioritization_questions import (
+    AnswerPrioritizationQuestionsUseCase,
+)
 from src.application.use_cases.analyze_project_sources import (
     AnalyzeProjectSourcesUseCase,
 )
@@ -22,10 +28,17 @@ from src.application.use_cases.create_project import CreateProjectUseCase
 from src.application.use_cases.create_team import CreateTeamUseCase
 from src.application.use_cases.delete_epic import DeleteEpicUseCase
 from src.application.use_cases.delete_user_story import DeleteUserStoryUseCase
+from src.application.use_cases.estimate_project_stories import (
+    EstimateProjectStoriesUseCase,
+)
 from src.application.use_cases.get_classification_review import (
     GetClassificationReviewUseCase,
 )
+from src.application.use_cases.get_estimation_review import GetEstimationReviewUseCase
 from src.application.use_cases.get_pipeline_status import GetPipelineStatusUseCase
+from src.application.use_cases.get_prioritization_review import (
+    GetPrioritizationReviewUseCase,
+)
 from src.application.use_cases.get_project_backlog import GetProjectBacklogUseCase
 from src.application.use_cases.get_team_detail import GetTeamDetailUseCase
 from src.application.use_cases.list_agent_configs import ListAgentConfigsUseCase
@@ -34,11 +47,24 @@ from src.application.use_cases.list_my_teams import ListMyTeamsUseCase
 from src.application.use_cases.list_project_members import ListProjectMembersUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.login_user import LoginUserUseCase
+from src.application.use_cases.move_story_priority import MoveStoryPriorityUseCase
+from src.application.use_cases.prioritize_project_stories import (
+    PrioritizeProjectStoriesUseCase,
+)
 from src.application.use_cases.register_user import RegisterUserUseCase
 from src.application.use_cases.search_user_by_email import SearchUserByEmailUseCase
+from src.application.use_cases.set_prioritization_method import (
+    SetPrioritizationMethodUseCase,
+)
 from src.application.use_cases.update_epic import UpdateEpicUseCase
 from src.application.use_cases.update_story_classification import (
     UpdateStoryClassificationUseCase,
+)
+from src.application.use_cases.update_story_estimation import (
+    UpdateStoryEstimationUseCase,
+)
+from src.application.use_cases.update_story_prioritization import (
+    UpdateStoryPrioritizationUseCase,
 )
 from src.application.use_cases.update_user_story import UpdateUserStoryUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
@@ -53,7 +79,11 @@ from src.domain.repositories.classification_repository import (
     ClassificationRepositoryInterface,
 )
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
+from src.domain.repositories.estimation_repository import EstimationRepositoryInterface
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
+from src.domain.repositories.prioritization_repository import (
+    PrioritizationRepositoryInterface,
+)
 from src.domain.repositories.project_member_repository import (
     ProjectMemberRepositoryInterface,
 )
@@ -88,8 +118,14 @@ from src.infrastructure.repositories.classification_repository import (
     SqlAlchemyClassificationRepository,
 )
 from src.infrastructure.repositories.epic_repository import SqlAlchemyEpicRepository
+from src.infrastructure.repositories.estimation_repository import (
+    SqlAlchemyEstimationRepository,
+)
 from src.infrastructure.repositories.pipeline_repository import (
     SqlAlchemyPipelineRepository,
+)
+from src.infrastructure.repositories.prioritization_repository import (
+    SqlAlchemyPrioritizationRepository,
 )
 from src.infrastructure.repositories.project_member_repository import (
     SqlAlchemyProjectMemberRepository,
@@ -371,6 +407,18 @@ def get_classification_repository(
     return SqlAlchemyClassificationRepository(session)
 
 
+def get_estimation_repository(
+    session: AsyncSession = Depends(get_session),
+) -> EstimationRepositoryInterface:
+    return SqlAlchemyEstimationRepository(session)
+
+
+def get_prioritization_repository(
+    session: AsyncSession = Depends(get_session),
+) -> PrioritizationRepositoryInterface:
+    return SqlAlchemyPrioritizationRepository(session)
+
+
 def get_agent_client_factory() -> AgentClientFactoryInterface:
     return AgentClientFactory()
 
@@ -459,9 +507,20 @@ def get_validate_pipeline_stage_use_case(
     user_story_repository: UserStoryRepositoryInterface = Depends(
         get_user_story_repository
     ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
 ) -> ValidatePipelineStageUseCase:
     return ValidatePipelineStageUseCase(
-        project_repository, pipeline_repository, epic_repository, user_story_repository
+        project_repository,
+        pipeline_repository,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
     )
 
 
@@ -538,3 +597,230 @@ def get_list_project_members_use_case(
     user_repository: UserRepositoryInterface = Depends(get_user_repository),
 ) -> ListProjectMembersUseCase:
     return ListProjectMembersUseCase(project_repository, member_repository, user_repository)
+
+
+def get_estimate_project_stories_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> EstimateProjectStoriesUseCase:
+    return EstimateProjectStoriesUseCase(
+        project_repository,
+        pipeline_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_estimation_review_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+) -> GetEstimationReviewUseCase:
+    return GetEstimationReviewUseCase(
+        project_repository, epic_repository, user_story_repository, estimation_repository
+    )
+
+
+def get_update_story_estimation_use_case(
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+) -> UpdateStoryEstimationUseCase:
+    return UpdateStoryEstimationUseCase(
+        user_story_repository, epic_repository, estimation_repository
+    )
+
+
+def get_answer_estimation_questions_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> AnswerEstimationQuestionsUseCase:
+    return AnswerEstimationQuestionsUseCase(
+        project_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        agent_client_factory,
+    )
+
+
+def get_prioritize_project_stories_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> PrioritizeProjectStoriesUseCase:
+    return PrioritizeProjectStoriesUseCase(
+        project_repository,
+        pipeline_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_prioritization_review_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+) -> GetPrioritizationReviewUseCase:
+    return GetPrioritizationReviewUseCase(
+        project_repository,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+    )
+
+
+def get_set_prioritization_method_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+) -> SetPrioritizationMethodUseCase:
+    return SetPrioritizationMethodUseCase(
+        project_repository,
+        pipeline_repository,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+    )
+
+
+def get_update_story_prioritization_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+) -> UpdateStoryPrioritizationUseCase:
+    return UpdateStoryPrioritizationUseCase(
+        project_repository,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+    )
+
+
+def get_answer_prioritization_questions_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> AnswerPrioritizationQuestionsUseCase:
+    return AnswerPrioritizationQuestionsUseCase(
+        project_repository,
+        agent_config_repository,
+        encryption_service,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+        agent_client_factory,
+    )
+
+
+def get_move_story_priority_use_case(
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+) -> MoveStoryPriorityUseCase:
+    return MoveStoryPriorityUseCase(
+        epic_repository, user_story_repository, prioritization_repository
+    )

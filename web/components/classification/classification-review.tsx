@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Bot,
   Check,
   CheckCircle2,
-  Layers,
   Loader2,
   Pencil,
   Sparkles,
@@ -27,10 +26,10 @@ import {
   AcceptanceCriteriaList,
   cleanCriteria,
 } from "@/components/backlog/acceptance-criteria";
-import { CollapseToggle } from "@/components/backlog/collapse-toggle";
+import { EpicGroup } from "@/components/backlog/epic-group";
 import { StoryStatement } from "@/components/backlog/story-statement";
 import { HitlValidationBar } from "@/components/pipeline/hitl-validation-bar";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import {
   agentProviderLabels,
@@ -61,10 +60,6 @@ function memberLabel(member: ApiProjectMember) {
 function agentLabel(agent: ApiAgentConfig) {
   const provider = agentProviderLabels[agent.provider] ?? agent.provider;
   return agent.model_name ? `${provider} · ${agent.model_name}` : provider;
-}
-
-function plural(count: number, singular: string, pluralForm = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 function StoryCard({
@@ -303,47 +298,6 @@ function StoryCard({
   );
 }
 
-function EpicGroup({
-  title,
-  storyCount,
-  children,
-}: {
-  title: string;
-  storyCount: number;
-  children: ReactNode;
-}) {
-  const [isOpen, setIsOpen] = useState(true);
-  const storiesId = useId();
-
-  return (
-    <Card className="overflow-hidden">
-      <div
-        className={cn(
-          "flex items-center gap-2 bg-secondary/35 py-3.5 pl-3 pr-5",
-          isOpen && "border-b border-border"
-        )}
-      >
-        <CollapseToggle
-          isOpen={isOpen}
-          onToggle={() => setIsOpen((open) => !open)}
-          controls={storiesId}
-        />
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-text-bg">
-          <Layers className="size-4 text-accent-text-fg" />
-        </span>
-        <h3 className="min-w-0 flex-1 font-display text-lg leading-snug text-foreground">
-          {title}
-        </h3>
-        <Badge>{plural(storyCount, "historia")}</Badge>
-      </div>
-      {/* Se oculta en vez de desmontar para no perder una edición en curso. */}
-      <ul id={storiesId} hidden={!isOpen} className="divide-y divide-border/70">
-        {children}
-      </ul>
-    </Card>
-  );
-}
-
 function ClassificationReview({ projectId }: { projectId: string }) {
   const [stories, setStories] = useState<ApiClassificationStory[]>([]);
   const [members, setMembers] = useState<ApiProjectMember[]>([]);
@@ -550,13 +504,12 @@ function ClassificationReview({ projectId }: { projectId: string }) {
               <div className="flex-1">
                 <h2 className="text-sm font-semibold text-foreground">Etapa 2 aprobada</h2>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
-                  Las historias quedaron clasificadas y con responsable asignado. Las
-                  siguientes etapas (estimación, priorización) estarán disponibles
-                  próximamente.
+                  Las historias quedaron clasificadas y con responsable asignado. Ya puedes
+                  estimar su esfuerzo.
                 </p>
               </div>
-              <Button asChild variant="outline">
-                <Link href="/proyectos">Volver a mis proyectos</Link>
+              <Button asChild>
+                <Link href={`/proyectos/${projectId}/estimacion`}>Ir a Estimación</Link>
               </Button>
             </Card>
           ) : (

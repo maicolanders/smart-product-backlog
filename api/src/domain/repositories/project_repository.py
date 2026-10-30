@@ -13,6 +13,10 @@ class ProjectRepositoryInterface(ABC):
         pass
 
     @abstractmethod
+    async def update_settings(self, project_id: str, settings: dict) -> Project:
+        pass
+
+    @abstractmethod
     async def list_by_user(
         self,
         user_id: str,

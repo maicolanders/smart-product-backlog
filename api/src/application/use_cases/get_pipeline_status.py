@@ -4,13 +4,20 @@ from src.domain.exceptions import EntityNotFoundException
 from src.domain.models.pipeline_run import PipelineRun
 from src.domain.models.pipeline_stage import (
     STAGE_CLASIFICACION,
+    STAGE_ESTIMACION,
     STAGE_GENERACION_HU,
+    STAGE_PRIORIZACION,
     PipelineStage,
 )
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
 
-KNOWN_STAGES = (STAGE_GENERACION_HU, STAGE_CLASIFICACION)
+KNOWN_STAGES = (
+    STAGE_GENERACION_HU,
+    STAGE_CLASIFICACION,
+    STAGE_ESTIMACION,
+    STAGE_PRIORIZACION,
+)
 
 
 class GetPipelineStatusUseCase:

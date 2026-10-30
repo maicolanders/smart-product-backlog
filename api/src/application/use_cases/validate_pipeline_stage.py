@@ -3,10 +3,21 @@ from uuid import UUID, uuid4
 
 from src.domain.exceptions import BusinessRuleViolationException, EntityNotFoundException
 from src.domain.models.hitl_validation import APPROVED, HitlValidation
-from src.domain.models.pipeline_stage import COMPLETED, PENDING, STAGE_CLASIFICACION, PipelineStage
-from src.domain.models.user_story import CLASSIFIED, DRAFT, TYPE_IA
+from src.domain.models.pipeline_stage import (
+    COMPLETED,
+    PENDING,
+    STAGE_CLASIFICACION,
+    STAGE_ESTIMACION,
+    STAGE_PRIORIZACION,
+    PipelineStage,
+)
+from src.domain.models.user_story import CLASSIFIED, DRAFT, ESTIMATED, PRIORITIZED, TYPE_IA
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
+from src.domain.repositories.estimation_repository import EstimationRepositoryInterface
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
+from src.domain.repositories.prioritization_repository import (
+    PrioritizationRepositoryInterface,
+)
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
 from src.domain.repositories.user_story_repository import UserStoryRepositoryInterface
 
@@ -18,11 +29,15 @@ class ValidatePipelineStageUseCase:
         pipeline_repository: PipelineRepositoryInterface,
         epic_repository: EpicRepositoryInterface,
         user_story_repository: UserStoryRepositoryInterface,
+        estimation_repository: EstimationRepositoryInterface,
+        prioritization_repository: PrioritizationRepositoryInterface,
     ):
         self.project_repository = project_repository
         self.pipeline_repository = pipeline_repository
         self.epic_repository = epic_repository
         self.user_story_repository = user_story_repository
+        self.estimation_repository = estimation_repository
+        self.prioritization_repository = prioritization_repository
 
     async def execute(
         self,
@@ -43,6 +58,10 @@ class ValidatePipelineStageUseCase:
 
         if decision == APPROVED and stage_number == STAGE_CLASIFICACION:
             await self._close_classification_stage(project_id)
+        if decision == APPROVED and stage_number == STAGE_ESTIMACION:
+            await self._close_estimation_stage(project_id)
+        if decision == APPROVED and stage_number == STAGE_PRIORIZACION:
+            await self._close_prioritization_stage(project_id)
 
         await self.pipeline_repository.create_hitl_validation(
             HitlValidation(
@@ -93,4 +112,59 @@ class ValidatePipelineStageUseCase:
 
         for story in draft_stories:
             story.status = CLASSIFIED
+            await self.user_story_repository.update(story)
+
+    async def _close_estimation_stage(self, project_id: UUID) -> None:
+        epics = await self.epic_repository.list_by_project(str(project_id))
+        stories = await self.user_story_repository.list_by_epic_ids(
+            [str(epic.id) for epic in epics]
+        )
+        classified_stories = [s for s in stories if s.status == CLASSIFIED]
+        estimations = await self.estimation_repository.get_by_story_ids(
+            [str(s.id) for s in classified_stories]
+        )
+
+        # Una HU marcada como spike sí tiene puntaje: queda señalada para
+        # investigarla antes de comprometer Story Points.
+        incomplete = [
+            s
+            for s in classified_stories
+            if (estimation := estimations.get(str(s.id))) is None or estimation.effort is None
+        ]
+        if incomplete:
+            raise BusinessRuleViolationException(
+                f"{len(incomplete)} historia(s) no tienen todos sus factores valorados. "
+                "Complétalos o responde las preguntas del agente antes de aprobar esta etapa."
+            )
+
+        for story in classified_stories:
+            story.status = ESTIMATED
+            await self.user_story_repository.update(story)
+
+    async def _close_prioritization_stage(self, project_id: UUID) -> None:
+        epics = await self.epic_repository.list_by_project(str(project_id))
+        stories = await self.user_story_repository.list_by_epic_ids(
+            [str(epic.id) for epic in epics]
+        )
+        estimated_stories = [s for s in stories if s.status == ESTIMATED]
+        prioritizations = await self.prioritization_repository.get_by_story_ids(
+            [str(s.id) for s in estimated_stories]
+        )
+
+        incomplete = [
+            s
+            for s in estimated_stories
+            if (p := prioritizations.get(str(s.id))) is None
+            or p.score is None
+            or p.priority is None
+        ]
+        if incomplete:
+            raise BusinessRuleViolationException(
+                f"{len(incomplete)} historia(s) no tienen todos los datos que pide el método "
+                "de priorización. Complétalos o responde las preguntas del agente antes de "
+                "aprobar esta etapa."
+            )
+
+        for story in estimated_stories:
+            story.status = PRIORITIZED
             await self.user_story_repository.update(story)

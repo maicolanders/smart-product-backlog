@@ -48,7 +48,12 @@ from src.domain.exceptions import (
 )
 from src.domain.models.classification import Classification
 from src.domain.models.epic import Epic
-from src.domain.models.pipeline_stage import STAGE_CLASIFICACION, STAGE_GENERACION_HU
+from src.domain.models.pipeline_stage import (
+    STAGE_CLASIFICACION,
+    STAGE_ESTIMACION,
+    STAGE_GENERACION_HU,
+    STAGE_PRIORIZACION,
+)
 from src.domain.models.user_story import UserStory
 from src.domain.models.user import User
 from src.presentation.dependencies import (
@@ -312,6 +317,30 @@ async def validate_stage2(
 ):
     return await _validate_stage(
         project_id, STAGE_CLASIFICACION, payload, current_user, use_case
+    )
+
+
+@router.post("/{project_id}/pipeline/stage3/validate", response_model=PipelineStageResponseDTO)
+async def validate_stage3(
+    project_id: UUID,
+    payload: ValidateStageRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: ValidatePipelineStageUseCase = Depends(get_validate_pipeline_stage_use_case),
+):
+    return await _validate_stage(
+        project_id, STAGE_ESTIMACION, payload, current_user, use_case
+    )
+
+
+@router.post("/{project_id}/pipeline/stage4/validate", response_model=PipelineStageResponseDTO)
+async def validate_stage4(
+    project_id: UUID,
+    payload: ValidateStageRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: ValidatePipelineStageUseCase = Depends(get_validate_pipeline_stage_use_case),
+):
+    return await _validate_stage(
+        project_id, STAGE_PRIORIZACION, payload, current_user, use_case
     )
 
 

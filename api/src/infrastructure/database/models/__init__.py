@@ -8,9 +8,11 @@ incluso cuando un módulo no importa el otro modelo directamente.
 from src.infrastructure.database.models.agent_config_model import AgentConfigModel
 from src.infrastructure.database.models.classification_model import ClassificationModel
 from src.infrastructure.database.models.epic_model import EpicModel
+from src.infrastructure.database.models.estimation_model import EstimationModel
 from src.infrastructure.database.models.hitl_validation_model import HitlValidationModel
 from src.infrastructure.database.models.pipeline_run_model import PipelineRunModel
 from src.infrastructure.database.models.pipeline_stage_model import PipelineStageModel
+from src.infrastructure.database.models.prioritization_model import PrioritizationModel
 from src.infrastructure.database.models.project_member_model import ProjectMemberModel
 from src.infrastructure.database.models.project_model import ProjectModel
 from src.infrastructure.database.models.source_model import SourceModel
@@ -24,9 +26,11 @@ __all__ = [
     "AgentConfigModel",
     "ClassificationModel",
     "EpicModel",
+    "EstimationModel",
     "HitlValidationModel",
     "PipelineRunModel",
     "PipelineStageModel",
+    "PrioritizationModel",
     "ProjectMemberModel",
     "ProjectModel",
     "SourceModel",
