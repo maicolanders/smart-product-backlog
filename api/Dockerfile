@@ -1,4 +1,4 @@
-# Backend API (FastAPI + uv) — build context: ./api
+# Backend API (FastAPI + uv) — build context: ./api (root directory en Railway)
 FROM python:3.12-slim
 
 RUN apt-get update \

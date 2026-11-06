@@ -1,4 +1,4 @@
-# Frontend (Next.js, standalone output) — build context: ./web
+# Frontend (Next.js, standalone output) — build context: ./web (root directory en Railway)
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./

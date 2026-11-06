@@ -16,16 +16,23 @@ El módulo `docker` contiene la infraestructura de contenedores para compilar, e
 
 `docker-compose.yml` y `.env.example` viven en la **raíz del repo** (no
 dentro de `docker/`), porque `docker compose up` se ejecuta desde ahí según
-`AGENTS.md`. `docker/` solo contiene los Dockerfiles, referenciados desde
-el compose con rutas relativas:
+`AGENTS.md`. Los Dockerfiles de la API y la web viven en la carpeta de cada
+servicio (`api/Dockerfile`, `web/Dockerfile`) para que plataformas como
+Railway los detecten al usar esa carpeta como *root directory*; `docker/`
+solo conserva el de Postgres:
 
 ```text
 smart-product-backlog/
 ├── docker-compose.yml   # Orquestación de los 3 servicios (raíz, no aquí)
 ├── .env.example         # Plantilla de variables de entorno (raíz, no aquí)
+├── api/
+│   ├── Dockerfile           # Backend (FastAPI + uv); arranca con start.sh
+│   ├── start.sh             # Migraciones + FastAPI en $PORT (Docker y Railway)
+│   └── railway.json         # Config de Railway del servicio API
+├── web/
+│   ├── Dockerfile           # Multi-stage para el Frontend (Next.js, output standalone)
+│   └── railway.json         # Config de Railway del servicio web
 └── docker/
-    ├── Dockerfile.web       # Multi-stage para el Frontend (Next.js, output standalone)
-    ├── Dockerfile.api       # Backend (FastAPI + uv)
     ├── Dockerfile.postgres  # Postgres 16 Alpine + auto-init con database/schemas/schema.sql
     └── README.md            # Documentación técnica de Docker (este archivo)
 ```
@@ -174,3 +181,22 @@ Hugging Face Hub la primera vez que se transcribe un audio — el contenedor
 `api` necesita salida a internet en ese momento — y queda cacheado en el
 volumen `whisper_model_cache` para no volver a descargarlo en reinicios
 posteriores.
+
+---
+
+## 🚂 Despliegue en Railway
+
+Cada servicio de Railway apunta a su carpeta con **Settings → Root Directory**
+(`api` o `web`); Railway usa entonces el `Dockerfile` de esa carpeta. La base
+de datos es el plugin Postgres de Railway: `start.sh` convierte su
+`DATABASE_URL` (`postgresql://`) al driver `asyncpg` y aplica las migraciones
+de Alembic al arrancar, sin necesidad de `schema.sql`.
+
+| Servicio | Root Directory | Variables |
+| :--- | :--- | :--- |
+| API | `api` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `JWT_SECRET_KEY`, `AGENT_CONFIG_ENCRYPTION_KEY`, `CORS_ORIGINS` (URL pública de la web), `STORAGE_ROOT` (ruta de un volumen montado) |
+| Web | `web` | `NEXT_PUBLIC_API_URL` (URL pública de la API), `API_INTERNAL_URL` (`http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}` o la URL pública de la API) |
+
+Sin un volumen montado en `STORAGE_ROOT`, las fuentes subidas se pierden en
+cada redeploy.
+
