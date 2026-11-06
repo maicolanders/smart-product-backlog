@@ -1,13 +1,18 @@
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.models.project import Project
+from src.domain.models.project import Project, ProjectListEntry, ProjectStoryTotals
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
+from src.infrastructure.database.models.epic_model import EpicModel
+from src.infrastructure.database.models.estimation_model import EstimationModel
+from src.infrastructure.database.models.pipeline_run_model import PipelineRunModel
+from src.infrastructure.database.models.pipeline_stage_model import PipelineStageModel
 from src.infrastructure.database.models.project_member_model import ProjectMemberModel
 from src.infrastructure.database.models.project_model import ProjectModel
 from src.infrastructure.database.models.source_model import SourceModel
+from src.infrastructure.database.models.user_story_model import UserStoryModel
 
 
 class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
@@ -53,7 +58,7 @@ class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
-    ) -> tuple[list[tuple[Project, int, int, str]], int]:
+    ) -> tuple[list[ProjectListEntry], int]:
         try:
             parsed_id = uuid.UUID(user_id)
         except (ValueError, AttributeError, TypeError):
@@ -86,6 +91,7 @@ class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
         project_ids = [model.id for model, _ in rows]
         member_counts: dict[uuid.UUID, int] = {}
         source_counts: dict[uuid.UUID, int] = {}
+        progress: dict[uuid.UUID, tuple[int, str | None]] = {}
         if project_ids:
             member_counts = dict(
                 (
@@ -107,19 +113,71 @@ class SqlAlchemyProjectRepository(ProjectRepositoryInterface):
                     )
                 ).all()
             )
+            # Etapa en curso y su estado; el proyecto sin pipeline aún está en la 1.
+            progress = {
+                project_id: (current_stage, stage_status)
+                for project_id, current_stage, stage_status in (
+                    await self.session.execute(
+                        select(
+                            PipelineRunModel.project_id,
+                            PipelineRunModel.current_stage,
+                            PipelineStageModel.status,
+                        )
+                        .outerjoin(
+                            PipelineStageModel,
+                            (PipelineStageModel.run_id == PipelineRunModel.id)
+                            & (PipelineStageModel.stage_number == PipelineRunModel.current_stage),
+                        )
+                        .where(PipelineRunModel.project_id.in_(project_ids))
+                    )
+                ).all()
+            }
 
         return (
             [
-                (
-                    self._to_domain(model),
-                    member_counts.get(model.id, 0),
-                    source_counts.get(model.id, 0),
-                    role,
+                ProjectListEntry(
+                    project=self._to_domain(model),
+                    member_count=member_counts.get(model.id, 0),
+                    source_count=source_counts.get(model.id, 0),
+                    my_role=role,
+                    current_stage=progress.get(model.id, (1, None))[0],
+                    stage_status=progress.get(model.id, (1, None))[1] or "pending",
                 )
                 for model, role in rows
             ],
             total,
         )
+
+    async def story_totals(self, project_ids: list[str]) -> dict[str, ProjectStoryTotals]:
+        parsed_ids = []
+        for project_id in project_ids:
+            try:
+                parsed_ids.append(uuid.UUID(project_id))
+            except (ValueError, AttributeError, TypeError):
+                continue
+        if not parsed_ids:
+            return {}
+
+        rows = (
+            await self.session.execute(
+                select(
+                    EpicModel.project_id,
+                    func.count(UserStoryModel.id),
+                    func.coalesce(func.sum(EstimationModel.story_points), 0),
+                    func.count(case((UserStoryModel.story_type == "IA", 1))),
+                )
+                .join(UserStoryModel, UserStoryModel.epic_id == EpicModel.id)
+                .outerjoin(EstimationModel, EstimationModel.story_id == UserStoryModel.id)
+                .where(EpicModel.project_id.in_(parsed_ids))
+                .group_by(EpicModel.project_id)
+            )
+        ).all()
+        return {
+            str(project_id): ProjectStoryTotals(
+                stories=stories, story_points=int(points), ia_stories=ia_stories
+            )
+            for project_id, stories, points, ia_stories in rows
+        }
 
     @staticmethod
     def _to_domain(model: ProjectModel) -> Project:

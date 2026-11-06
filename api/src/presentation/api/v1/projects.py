@@ -12,6 +12,7 @@ from src.application.dtos.project import (
     ProjectListItemResponseDTO,
     ProjectListResponseDTO,
     ProjectResponseDTO,
+    ProjectTemplateResponseDTO,
 )
 from src.application.dtos.source import SourceResponseDTO, SourceType
 from src.application.use_cases.build_project_corpus import (
@@ -23,9 +24,11 @@ from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
 from src.application.use_cases.upload_source import UploadSourceUseCase
 from src.domain.exceptions import EntityNotFoundException, ExternalServiceException
-from src.domain.models.project import Project
+from src.domain.models.project import Project, ProjectListEntry
 from src.domain.models.source import Source
 from src.domain.models.user import User
+from src.domain.services.prioritization_rubric import PRIORITIZATION_METHODS
+from src.domain.services.project_templates import PROJECT_TEMPLATES
 from src.infrastructure.config import settings
 from src.presentation.dependencies import (
     get_build_project_corpus_use_case,
@@ -51,18 +54,19 @@ def _to_project_response(project: Project) -> ProjectResponseDTO:
     )
 
 
-def _to_project_list_item(
-    project: Project, member_count: int, source_count: int, my_role: str
-) -> ProjectListItemResponseDTO:
+def _to_project_list_item(entry: ProjectListEntry) -> ProjectListItemResponseDTO:
+    project = entry.project
     return ProjectListItemResponseDTO(
         id=str(project.id),
         name=project.name,
         description=project.description,
         project_type=project.project_type,
         created_at=project.created_at,
-        member_count=member_count,
-        source_count=source_count,
-        my_role=my_role,
+        member_count=entry.member_count,
+        source_count=entry.source_count,
+        my_role=entry.my_role,
+        current_stage=entry.current_stage,
+        stage_status=entry.stage_status,
     )
 
 
@@ -89,11 +93,29 @@ async def list_my_projects(
         current_user.id, search=search, page=page, page_size=page_size
     )
     return ProjectListResponseDTO(
-        items=[_to_project_list_item(*row) for row in rows],
+        items=[_to_project_list_item(row) for row in rows],
         total=total,
         page=page,
         page_size=page_size,
     )
+
+
+@router.get("/templates", response_model=list[ProjectTemplateResponseDTO])
+async def list_project_templates(current_user: User = Depends(get_current_user)):
+    method_labels = {m.key: m.label for m in PRIORITIZATION_METHODS}
+    return [
+        ProjectTemplateResponseDTO(
+            key=t.key,
+            name=t.name,
+            summary=t.summary,
+            project_type=t.project_type,
+            prioritization_method=t.prioritization_method,
+            prioritization_method_label=method_labels[t.prioritization_method],
+            description=t.description,
+            suggested_sources=list(t.suggested_sources),
+        )
+        for t in PROJECT_TEMPLATES
+    ]
 
 
 @router.post("", response_model=ProjectResponseDTO, status_code=status.HTTP_201_CREATED)
@@ -109,6 +131,7 @@ async def create_project(
             description=payload.description,
             project_type=payload.project_type,
             team_id=UUID(payload.team_id) if payload.team_id else None,
+            template_key=payload.template_key,
         )
     except EntityNotFoundException as exc:
         raise HTTPException(

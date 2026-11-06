@@ -7,6 +7,7 @@ from src.domain.models.pipeline_stage import (
     STAGE_ESTIMACION,
     STAGE_GENERACION_HU,
     STAGE_PRIORIZACION,
+    STAGE_SMART_BACKLOG,
     PipelineStage,
 )
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
@@ -17,6 +18,7 @@ KNOWN_STAGES = (
     STAGE_CLASIFICACION,
     STAGE_ESTIMACION,
     STAGE_PRIORIZACION,
+    STAGE_SMART_BACKLOG,
 )
 
 

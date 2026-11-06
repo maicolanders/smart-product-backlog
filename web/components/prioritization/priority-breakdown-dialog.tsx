@@ -1,5 +1,6 @@
 "use client";
 
+import { moscowBadgeVariant } from "@/lib/moscow";
 import { Calculator, FlaskConical, Info } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -21,13 +22,6 @@ import type {
   ApiPrioritizationStory,
   PrioritizationMethod,
 } from "@/lib/api/prioritization";
-
-export const moscowBadgeVariant = {
-  Must: "danger",
-  Should: "warning",
-  Could: "info",
-  "Won't": "default",
-} as const;
 
 function ValueSection({
   reference,

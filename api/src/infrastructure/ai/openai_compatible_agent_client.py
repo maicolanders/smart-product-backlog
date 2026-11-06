@@ -6,6 +6,8 @@ from src.domain.services.agent_client import (
     AgentClientInterface,
     ClassificationResult,
     EpicDraft,
+    EpicSpecResult,
+    EpicToSpecify,
     EstimationResult,
     PrioritizationResult,
     StoryToClassify,
@@ -37,6 +39,8 @@ from src.infrastructure.ai.prioritization_prompt import (
     build_prioritization_prompt,
     parse_prioritization_response,
 )
+from src.infrastructure.ai.spec_prompt import SYSTEM_PROMPT as SPEC_SYSTEM_PROMPT
+from src.infrastructure.ai.spec_prompt import build_spec_prompt, parse_spec_response
 
 _DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
 _DEFAULT_MODELS = {
@@ -87,6 +91,14 @@ class OpenAICompatibleAgentClient(AgentClientInterface):
             params,
         )
         return parse_prioritization_response(content, {story.id for story in stories})
+
+    async def generate_epic_spec(
+        self, epic: EpicToSpecify, project_context: str, params: AgentCallParams
+    ) -> EpicSpecResult:
+        content = await self._complete(
+            SPEC_SYSTEM_PROMPT, build_spec_prompt(epic, project_context), params
+        )
+        return parse_spec_response(content, {story.id for story in epic.stories})
 
     async def _complete(
         self, system_prompt: str, user_prompt: str, params: AgentCallParams

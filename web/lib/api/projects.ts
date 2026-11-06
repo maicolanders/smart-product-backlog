@@ -14,6 +14,9 @@ export type ApiProjectListItem = ApiProject & {
   member_count: number;
   source_count: number;
   my_role: string;
+  // Etapa en curso del pipeline (6 = backlog final aprobado) y su estado.
+  current_stage: number;
+  stage_status: string;
 };
 
 export type ApiProjectListResponse = {
@@ -62,6 +65,8 @@ export type CreateProjectPayload = {
   description?: string;
   project_type?: string;
   team_id?: string;
+  // Plantilla de proyecto: fija el tipo y el método de priorización.
+  template_key?: string;
 };
 
 export async function createProject(payload: CreateProjectPayload): Promise<ApiProject> {

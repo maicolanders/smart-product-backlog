@@ -1,15 +1,18 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.models.hitl_validation import HitlValidation
+from src.domain.models.hitl_validation import HitlValidation, ValidationHistoryEntry
 from src.domain.models.pipeline_run import PipelineRun
 from src.domain.models.pipeline_stage import PipelineStage
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
 from src.infrastructure.database.models.hitl_validation_model import HitlValidationModel
 from src.infrastructure.database.models.pipeline_run_model import PipelineRunModel
 from src.infrastructure.database.models.pipeline_stage_model import PipelineStageModel
+from src.infrastructure.database.models.project_member_model import ProjectMemberModel
+from src.infrastructure.database.models.project_model import ProjectModel
+from src.infrastructure.database.models.user_model import UserModel
 
 
 class SqlAlchemyPipelineRepository(PipelineRepositoryInterface):
@@ -111,4 +114,66 @@ class SqlAlchemyPipelineRepository(PipelineRepositoryInterface):
             decision=model.decision,
             changes=model.changes,
             validated_at=model.validated_at,
+        )
+
+    async def list_validations_for_member(
+        self,
+        user_id: str,
+        decision: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+        project_id: str | None = None,
+    ) -> tuple[list[ValidationHistoryEntry], int]:
+        try:
+            parsed_id = uuid.UUID(user_id)
+            parsed_project_id = uuid.UUID(project_id) if project_id else None
+        except (ValueError, AttributeError, TypeError):
+            return [], 0
+
+        member_projects = select(ProjectMemberModel.project_id).where(
+            ProjectMemberModel.user_id == parsed_id
+        )
+        base_query = (
+            select(
+                HitlValidationModel,
+                ProjectModel.id,
+                ProjectModel.name,
+                PipelineStageModel.stage_number,
+                UserModel.first_name,
+                UserModel.last_name,
+            )
+            .join(PipelineStageModel, PipelineStageModel.id == HitlValidationModel.stage_id)
+            .join(PipelineRunModel, PipelineRunModel.id == PipelineStageModel.run_id)
+            .join(ProjectModel, ProjectModel.id == PipelineRunModel.project_id)
+            .join(UserModel, UserModel.id == HitlValidationModel.user_id)
+            .where(ProjectModel.id.in_(member_projects))
+        )
+        if decision:
+            base_query = base_query.where(HitlValidationModel.decision == decision)
+        if parsed_project_id:
+            base_query = base_query.where(ProjectModel.id == parsed_project_id)
+
+        total = (
+            await self.session.execute(select(func.count()).select_from(base_query.subquery()))
+        ).scalar_one()
+        rows = (
+            await self.session.execute(
+                base_query.order_by(HitlValidationModel.validated_at.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        ).all()
+
+        return (
+            [
+                ValidationHistoryEntry(
+                    validation=self._validation_to_domain(model),
+                    project_id=project_id,
+                    project_name=project_name,
+                    stage_number=stage_number,
+                    validated_by=f"{first_name} {last_name}".strip(),
+                )
+                for model, project_id, project_name, stage_number, first_name, last_name in rows
+            ],
+            total,
         )

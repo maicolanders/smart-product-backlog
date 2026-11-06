@@ -124,6 +124,7 @@ mezclar sets):
 | :--- | :--- |
 | Nuevo proyecto | `Plus` |
 | Mis proyectos | `Folder` |
+| Dashboard | `LayoutDashboard` |
 | Historial | `History` |
 | Plantillas | `LayoutTemplate` |
 | Configuración | `Settings` |

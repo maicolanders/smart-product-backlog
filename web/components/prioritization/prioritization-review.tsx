@@ -32,11 +32,9 @@ import {
   QuestionAnswers,
 } from "@/components/pipeline/factor-fields";
 import { HitlValidationBar } from "@/components/pipeline/hitl-validation-bar";
-import {
-  PriorityBreakdownDialog,
-  moscowBadgeVariant,
-} from "@/components/prioritization/priority-breakdown-dialog";
+import { PriorityBreakdownDialog } from "@/components/prioritization/priority-breakdown-dialog";
 import { formatNumber } from "@/lib/factor-rubric";
+import { moscowBadgeVariant } from "@/lib/moscow";
 import { cn, plural } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import { getPipelineStatus } from "@/lib/api/backlog";
@@ -611,12 +609,11 @@ function PrioritizationReview({ projectId }: { projectId: string }) {
               <div className="flex-1">
                 <h2 className="text-sm font-semibold text-foreground">Etapa 4 aprobada</h2>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
-                  El backlog quedó priorizado. La consolidación final (etapa 5) estará disponible
-                  próximamente.
+                  El backlog quedó priorizado. Continúa con la consolidación final en la etapa 5.
                 </p>
               </div>
-              <Button asChild variant="outline">
-                <Link href="/proyectos">Volver a mis proyectos</Link>
+              <Button asChild>
+                <Link href={`/proyectos/${projectId}/smart-backlog`}>Ir al Smart Backlog</Link>
               </Button>
             </Card>
           ) : (

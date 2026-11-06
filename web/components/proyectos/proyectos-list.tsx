@@ -22,6 +22,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
+import { ProjectStageBadge } from "@/components/proyectos/project-stage-badge";
 import { ApiError } from "@/lib/api/client";
 import {
   listMyProjects,
@@ -183,6 +184,12 @@ function ProyectosList() {
                       <span className="block truncate font-medium text-foreground">
                         {project.name}
                       </span>
+                      <span className="mt-1 block">
+                        <ProjectStageBadge
+                          stage={project.current_stage}
+                          status={project.stage_status}
+                        />
+                      </span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span>{projectRoleLabels[project.my_role] ?? project.my_role}</span>
                         <span className="inline-flex items-center gap-1">
@@ -206,7 +213,8 @@ function ProyectosList() {
               <thead>
                 <tr className="border-b border-border bg-secondary/40 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="px-5 py-2.5 font-semibold">Proyecto</th>
-                  <th className="px-3 py-2.5 font-semibold">Tipo</th>
+                  <th className="px-3 py-2.5 font-semibold">Etapa actual</th>
+                  <th className="hidden px-3 py-2.5 font-semibold lg:table-cell">Tipo</th>
                   <th className="px-3 py-2.5 font-semibold">Mi rol</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Equipo</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Fuentes</th>
@@ -238,6 +246,12 @@ function ProyectosList() {
                       </Link>
                     </td>
                     <td className="px-3 py-3">
+                      <ProjectStageBadge
+                        stage={project.current_stage}
+                        status={project.stage_status}
+                      />
+                    </td>
+                    <td className="hidden px-3 py-3 lg:table-cell">
                       {project.project_type ? (
                         <Badge variant="outline">
                           {projectTypeLabels[project.project_type] ?? project.project_type}

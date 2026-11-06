@@ -17,6 +17,7 @@ from src.infrastructure.database.models.project_member_model import ProjectMembe
 from src.infrastructure.database.models.project_model import ProjectModel
 from src.infrastructure.database.models.source_model import SourceModel
 from src.infrastructure.database.models.team_member_model import TeamMemberModel
+from src.infrastructure.database.models.technical_spec_model import TechnicalSpecModel
 from src.infrastructure.database.models.team_model import TeamModel
 from src.infrastructure.database.models.team_project_model import TeamProjectModel
 from src.infrastructure.database.models.user_model import UserModel
@@ -35,6 +36,7 @@ __all__ = [
     "ProjectModel",
     "SourceModel",
     "TeamMemberModel",
+    "TechnicalSpecModel",
     "TeamModel",
     "TeamProjectModel",
     "UserModel",

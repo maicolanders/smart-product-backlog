@@ -12,7 +12,15 @@ export const PROJECT_STAGES: ProjectStage[] = [
   { number: 2, label: "Clasificación", slug: "clasificacion" },
   { number: 3, label: "Estimación", slug: "estimacion" },
   { number: 4, label: "Priorización", slug: "priorizacion" },
+  { number: 5, label: "Smart Backlog", slug: "smart-backlog" },
 ];
+
+// Última etapa del pipeline: aprobarla deja `current_stage` en FINAL_STAGE + 1.
+export const FINAL_STAGE = PROJECT_STAGES[PROJECT_STAGES.length - 1].number;
+
+export function isBacklogFinal(pipeline: Pick<ApiPipelineStatus, "current_stage">): boolean {
+  return pipeline.current_stage > FINAL_STAGE;
+}
 
 export function sourcesHref(projectId: string): string {
   return `/nuevo-proyecto?proyecto=${projectId}`;

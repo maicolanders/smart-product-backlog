@@ -7,7 +7,7 @@ from src.domain.models.epic import Epic
 from src.domain.models.estimation import Estimation
 from src.domain.models.prioritization import Prioritization
 from src.domain.models.project import Project
-from src.domain.models.user_story import ESTIMATED, PRIORITIZED, UserStory
+from src.domain.models.user_story import ESTIMATED, FINAL, PRIORITIZED, UserStory
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
 from src.domain.repositories.estimation_repository import EstimationRepositoryInterface
 from src.domain.repositories.prioritization_repository import (
@@ -42,11 +42,12 @@ async def load_project_stories(
     epic_repository: EpicRepositoryInterface,
     user_story_repository: UserStoryRepositoryInterface,
 ) -> tuple[dict[UUID, Epic], list[UserStory]]:
-    """Épicas del proyecto y sus HU que ya pasaron la etapa 3."""
+    """Épicas del proyecto y sus HU que ya pasaron la etapa 3 (incluidas las
+    que ya cerraron etapas posteriores)."""
     epics = await epic_repository.list_by_project(str(project_id))
     stories = await user_story_repository.list_by_epic_ids([str(epic.id) for epic in epics])
     return {epic.id: epic for epic in epics}, [
-        s for s in stories if s.status in (ESTIMATED, PRIORITIZED)
+        s for s in stories if s.status in (ESTIMATED, PRIORITIZED, FINAL)
     ]
 
 

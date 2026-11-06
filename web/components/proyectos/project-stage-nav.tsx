@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, FolderOpen, Lock } from "lucide-react";
+import { BarChart3, Check, FileCode2, FolderOpen, Lock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { PROJECT_STAGES, sourcesHref } from "@/lib/pipeline-stages";
+import { FINAL_STAGE, PROJECT_STAGES, sourcesHref } from "@/lib/pipeline-stages";
 
 const itemClass =
   "flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] transition-colors";
+// Vistas disponibles una vez aprobado el backlog final.
+const FINAL_VIEWS = [
+  { slug: "reporte", label: "Reporte", icon: BarChart3 },
+  { slug: "spec", label: "Spec", icon: FileCode2 },
+];
+
 const stepClass =
   "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums";
 
@@ -27,7 +33,7 @@ function ProjectStageNav({
   return (
     <nav
       aria-label="Etapas del proyecto"
-      className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto pb-1 pt-1"
+      className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto pb-1 pt-1 print:hidden"
     >
       <Link
         href={sourcesHref(projectId)}
@@ -98,6 +104,27 @@ function ProjectStageNav({
           );
         })}
       </ol>
+
+      {currentStage > FINAL_STAGE &&
+        FINAL_VIEWS.map(({ slug, label, icon: Icon }) => {
+          const href = `/proyectos/${projectId}/${slug}`;
+          return (
+            <Link
+              key={slug}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className={cn(
+                itemClass,
+                pathname === href
+                  ? "bg-primary font-medium text-primary-foreground"
+                  : "border border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
+              )}
+            >
+              <Icon className="size-3.5 shrink-0" />
+              {label}
+            </Link>
+          );
+        })}
     </nav>
   );
 }

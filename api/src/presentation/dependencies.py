@@ -31,6 +31,11 @@ from src.application.use_cases.delete_user_story import DeleteUserStoryUseCase
 from src.application.use_cases.estimate_project_stories import (
     EstimateProjectStoriesUseCase,
 )
+from src.application.use_cases.get_final_backlog import GetFinalBacklogUseCase
+from src.application.use_cases.generate_technical_spec import GenerateTechnicalSpecUseCase
+from src.application.use_cases.get_dashboard import GetDashboardUseCase
+from src.application.use_cases.get_project_report import GetProjectReportUseCase
+from src.application.use_cases.get_technical_spec import GetTechnicalSpecUseCase
 from src.application.use_cases.get_classification_review import (
     GetClassificationReviewUseCase,
 )
@@ -40,12 +45,18 @@ from src.application.use_cases.get_prioritization_review import (
     GetPrioritizationReviewUseCase,
 )
 from src.application.use_cases.get_project_backlog import GetProjectBacklogUseCase
+from src.application.use_cases.get_smart_backlog import GetSmartBacklogUseCase
 from src.application.use_cases.get_team_detail import GetTeamDetailUseCase
 from src.application.use_cases.list_agent_configs import ListAgentConfigsUseCase
+from src.application.use_cases.manage_agent_config import (
+    DeleteAgentConfigUseCase,
+    SetAgentConfigActiveUseCase,
+)
 from src.application.use_cases.list_my_projects import ListMyProjectsUseCase
 from src.application.use_cases.list_my_teams import ListMyTeamsUseCase
 from src.application.use_cases.list_project_members import ListProjectMembersUseCase
 from src.application.use_cases.list_project_sources import ListProjectSourcesUseCase
+from src.application.use_cases.list_validation_history import ListValidationHistoryUseCase
 from src.application.use_cases.login_user import LoginUserUseCase
 from src.application.use_cases.move_story_priority import MoveStoryPriorityUseCase
 from src.application.use_cases.prioritize_project_stories import (
@@ -96,6 +107,9 @@ from src.domain.repositories.team_project_repository import (
     TeamProjectRepositoryInterface,
 )
 from src.domain.repositories.team_repository import TeamRepositoryInterface
+from src.domain.repositories.technical_spec_repository import (
+    TechnicalSpecRepositoryInterface,
+)
 from src.domain.repositories.user_repository import UserRepositoryInterface
 from src.domain.repositories.user_story_repository import UserStoryRepositoryInterface
 from src.domain.services.agent_client import AgentClientFactoryInterface
@@ -141,6 +155,9 @@ from src.infrastructure.repositories.team_project_repository import (
     SqlAlchemyTeamProjectRepository,
 )
 from src.infrastructure.repositories.team_repository import SqlAlchemyTeamRepository
+from src.infrastructure.repositories.technical_spec_repository import (
+    SqlAlchemyTechnicalSpecRepository,
+)
 from src.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
 from src.infrastructure.repositories.user_story_repository import (
     SqlAlchemyUserStoryRepository,
@@ -824,3 +841,104 @@ def get_move_story_priority_use_case(
     return MoveStoryPriorityUseCase(
         epic_repository, user_story_repository, prioritization_repository
     )
+
+
+def get_get_smart_backlog_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+    epic_repository: EpicRepositoryInterface = Depends(get_epic_repository),
+    user_story_repository: UserStoryRepositoryInterface = Depends(
+        get_user_story_repository
+    ),
+    estimation_repository: EstimationRepositoryInterface = Depends(
+        get_estimation_repository
+    ),
+    prioritization_repository: PrioritizationRepositoryInterface = Depends(
+        get_prioritization_repository
+    ),
+) -> GetSmartBacklogUseCase:
+    return GetSmartBacklogUseCase(
+        project_repository,
+        pipeline_repository,
+        epic_repository,
+        user_story_repository,
+        estimation_repository,
+        prioritization_repository,
+    )
+
+
+def get_get_final_backlog_use_case(
+    get_smart_backlog: GetSmartBacklogUseCase = Depends(get_get_smart_backlog_use_case),
+) -> GetFinalBacklogUseCase:
+    return GetFinalBacklogUseCase(get_smart_backlog)
+
+
+def get_list_validation_history_use_case(
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+) -> ListValidationHistoryUseCase:
+    return ListValidationHistoryUseCase(pipeline_repository)
+
+
+def get_technical_spec_repository(
+    session: AsyncSession = Depends(get_session),
+) -> TechnicalSpecRepositoryInterface:
+    return SqlAlchemyTechnicalSpecRepository(session)
+
+
+def get_generate_technical_spec_use_case(
+    get_final_backlog: GetFinalBacklogUseCase = Depends(get_get_final_backlog_use_case),
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+    encryption_service: EncryptionServiceInterface = Depends(get_encryption_service),
+    technical_spec_repository: TechnicalSpecRepositoryInterface = Depends(
+        get_technical_spec_repository
+    ),
+    agent_client_factory: AgentClientFactoryInterface = Depends(get_agent_client_factory),
+) -> GenerateTechnicalSpecUseCase:
+    return GenerateTechnicalSpecUseCase(
+        get_final_backlog,
+        agent_config_repository,
+        encryption_service,
+        technical_spec_repository,
+        agent_client_factory,
+    )
+
+
+def get_get_technical_spec_use_case(
+    get_final_backlog: GetFinalBacklogUseCase = Depends(get_get_final_backlog_use_case),
+    technical_spec_repository: TechnicalSpecRepositoryInterface = Depends(
+        get_technical_spec_repository
+    ),
+) -> GetTechnicalSpecUseCase:
+    return GetTechnicalSpecUseCase(get_final_backlog, technical_spec_repository)
+
+
+def get_get_project_report_use_case(
+    get_final_backlog: GetFinalBacklogUseCase = Depends(get_get_final_backlog_use_case),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+) -> GetProjectReportUseCase:
+    return GetProjectReportUseCase(get_final_backlog, pipeline_repository)
+
+
+def get_get_dashboard_use_case(
+    project_repository: ProjectRepositoryInterface = Depends(get_project_repository),
+    pipeline_repository: PipelineRepositoryInterface = Depends(get_pipeline_repository),
+) -> GetDashboardUseCase:
+    return GetDashboardUseCase(project_repository, pipeline_repository)
+
+
+def get_set_agent_config_active_use_case(
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+) -> SetAgentConfigActiveUseCase:
+    return SetAgentConfigActiveUseCase(agent_config_repository)
+
+
+def get_delete_agent_config_use_case(
+    agent_config_repository: AgentConfigRepositoryInterface = Depends(
+        get_agent_config_repository
+    ),
+) -> DeleteAgentConfigUseCase:
+    return DeleteAgentConfigUseCase(agent_config_repository)

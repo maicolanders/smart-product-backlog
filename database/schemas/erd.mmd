@@ -44,6 +44,8 @@ erDiagram
     USER_STORY ||--o{ CLASSIFICATION : has
     USER_STORY ||--o{ ESTIMATION : has
     USER_STORY ||--o{ PRIORITIZATION : has
+    EPIC ||--o| TECHNICAL_SPEC : has
+    PROJECT ||--o{ TECHNICAL_SPEC : has
     USER_STORY ||--o{ STORY_SOURCE : references
     USER_STORY ||--o{ USER_STORY_HISTORY : has
     USER ||--o{ USER_STORY : assigned_to
@@ -231,4 +233,12 @@ erDiagram
         json questions
         string confidence
         boolean adjusted_by_user
+    }
+
+    TECHNICAL_SPEC {
+        uuid id PK
+        uuid project_id FK
+        uuid epic_id FK
+        json content
+        timestamp generated_at
     }

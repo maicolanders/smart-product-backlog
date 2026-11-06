@@ -53,6 +53,7 @@ from src.domain.models.pipeline_stage import (
     STAGE_ESTIMACION,
     STAGE_GENERACION_HU,
     STAGE_PRIORIZACION,
+    STAGE_SMART_BACKLOG,
 )
 from src.domain.models.user_story import UserStory
 from src.domain.models.user import User
@@ -341,6 +342,18 @@ async def validate_stage4(
 ):
     return await _validate_stage(
         project_id, STAGE_PRIORIZACION, payload, current_user, use_case
+    )
+
+
+@router.post("/{project_id}/pipeline/stage5/validate", response_model=PipelineStageResponseDTO)
+async def validate_stage5(
+    project_id: UUID,
+    payload: ValidateStageRequestDTO,
+    current_user: User = Depends(get_current_user),
+    use_case: ValidatePipelineStageUseCase = Depends(get_validate_pipeline_stage_use_case),
+):
+    return await _validate_stage(
+        project_id, STAGE_SMART_BACKLOG, payload, current_user, use_case
     )
 
 

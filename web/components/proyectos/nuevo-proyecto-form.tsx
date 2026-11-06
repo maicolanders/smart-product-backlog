@@ -14,6 +14,7 @@ import {
   X,
   Loader2,
   Info,
+  LayoutTemplate,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ import { listMyTeams, type ApiTeam } from "@/lib/api/teams";
 import { listAgentConfigs } from "@/lib/api/agent-configs";
 import { analyzeProject } from "@/lib/api/backlog";
 import { ApiError } from "@/lib/api/client";
+import type { ApiProjectTemplate } from "@/lib/api/templates.server";
 
 const sourceTypes: {
   id: SourceType;
@@ -105,7 +107,7 @@ function makeLocalId() {
     : `${Date.now()}-${Math.random()}`;
 }
 
-function NewProjectForm() {
+function NewProjectForm({ template }: { template: ApiProjectTemplate | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectIdFromUrl = searchParams.get("proyecto");
@@ -113,8 +115,8 @@ function NewProjectForm() {
   const descriptionId = useId();
   const [projectId, setProjectId] = useState<string | null>(projectIdFromUrl);
   const [projectName, setProjectName] = useState("");
-  const [projectType, setProjectType] = useState("");
-  const [description, setDescription] = useState("");
+  const [projectType, setProjectType] = useState(template?.project_type ?? "");
+  const [description, setDescription] = useState(template?.description ?? "");
   const [teamId, setTeamId] = useState("");
   const [teams, setTeams] = useState<ApiTeam[]>([]);
   const [hasAgentConfig, setHasAgentConfig] = useState<boolean | null>(null);
@@ -150,7 +152,7 @@ function NewProjectForm() {
 
   useEffect(() => {
     listAgentConfigs()
-      .then((configs) => setHasAgentConfig(configs.length > 0))
+      .then((configs) => setHasAgentConfig(configs.some((config) => config.is_active)))
       .catch(() => setHasAgentConfig(null));
   }, []);
 
@@ -164,6 +166,7 @@ function NewProjectForm() {
         description: description || undefined,
         project_type: projectType || undefined,
         team_id: teamId || undefined,
+        template_key: template?.key,
       });
       setProjectId(project.id);
       router.replace(`/nuevo-proyecto?proyecto=${project.id}`);
@@ -281,11 +284,25 @@ function NewProjectForm() {
         description="Comparte tus ideas, entrevistas, documentos y notas. Nuestra IA analizará la información para ayudarte a identificar y estructurar los requisitos de tu sistema."
       />
 
+      {template && !projectId && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-secondary/50 px-4 py-3 text-sm text-foreground">
+          <LayoutTemplate className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p>
+            Usando la plantilla <strong>{template.name}</strong>: priorización con{" "}
+            <strong>{template.prioritization_method_label}</strong>. Fuentes sugeridas:{" "}
+            {template.suggested_sources.join(", ")}.{" "}
+            <Link href="/nuevo-proyecto" className="font-medium underline underline-offset-2">
+              Quitar plantilla
+            </Link>
+          </p>
+        </div>
+      )}
+
       {hasAgentConfig === false && (
         <div className="flex items-start gap-2.5 rounded-lg border border-accent-audio-fg/20 bg-accent-audio-bg px-4 py-3 text-sm text-accent-audio-fg">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p>
-            No tienes un agente de IA configurado. Puedes seguir creando el proyecto y
+            No tienes un agente de IA activo. Puedes seguir creando el proyecto y
             cargando fuentes, pero el análisis automático no estará disponible hasta que
             configures uno en{" "}
             <Link href="/configuracion" className="font-medium underline underline-offset-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Bot, Key, Loader2, Plus, ShieldCheck } from "lucide-react";
+import { Bot, Key, Loader2, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
 
 import { Select } from "@/components/ui/select";
 import { Alert } from "@/components/ui/alert";
@@ -10,19 +10,144 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import {
   CUSTOM_MODEL_OPTION,
   LOCAL_AGENT_PROVIDERS,
   agentProviderLabels,
   createAgentConfig,
+  deleteAgentConfig,
   listAgentConfigs,
+  setAgentConfigActive,
   providerModelOptions,
   type AgentProvider,
   type ApiAgentConfig,
 } from "@/lib/api/agent-configs";
 
 const providerOptions = Object.entries(agentProviderLabels) as [AgentProvider, string][];
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof ApiError ? err.message : fallback;
+}
+
+// Fila de un agente configurado con sus acciones: inactivar/activar (la key
+// se conserva) y eliminar (pide confirmación en la misma fila).
+function AgentConfigRow({
+  config,
+  onChanged,
+  onDeleted,
+}: {
+  config: ApiAgentConfig;
+  onChanged: (config: ApiAgentConfig) => void;
+  onDeleted: (configId: string) => void;
+}) {
+  const [busy, setBusy] = useState<"toggle" | "delete" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleToggle() {
+    setError(null);
+    setBusy("toggle");
+    try {
+      onChanged(await setAgentConfigActive(config.id, !config.is_active));
+    } catch (err) {
+      setError(errorText(err, "No pudimos actualizar el agente."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDelete() {
+    setError(null);
+    setBusy("delete");
+    try {
+      await deleteAgentConfig(config.id);
+      onDeleted(config.id);
+    } catch (err) {
+      setError(errorText(err, "No pudimos eliminar el agente."));
+      setConfirmDelete(false);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <li className="rounded-md border border-border bg-background/60 px-3.5 py-2.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+        <span className={cn("min-w-0 flex-1", !config.is_active && "opacity-60")}>
+          <span className="block text-sm font-medium text-foreground">
+            {agentProviderLabels[config.provider]}
+            {config.model_name && (
+              <span className="ml-2 text-xs text-muted-foreground">{config.model_name}</span>
+            )}
+          </span>
+          {config.base_url && (
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+              {config.base_url}
+            </span>
+          )}
+        </span>
+        <span className="flex flex-wrap items-center gap-1.5">
+          {config.has_api_key && (
+            <Badge variant="outline">
+              <Key className="size-3" />
+              Key guardada
+            </Badge>
+          )}
+          {config.is_active ? (
+            <Badge variant="success">
+              <ShieldCheck className="size-3" />
+              Activo
+            </Badge>
+          ) : (
+            <Badge>Inactivo</Badge>
+          )}
+        </span>
+        <span className="flex gap-1.5">
+          {confirmDelete ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+                disabled={busy !== null}
+              >
+                Cancelar
+              </Button>
+              <Button variant="destructive" size="sm" onClick={handleDelete} disabled={busy !== null}>
+                {busy === "delete" ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                Confirmar
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" size="sm" onClick={handleToggle} disabled={busy !== null}>
+                {busy === "toggle" ? <Loader2 className="animate-spin" /> : <Power />}
+                {config.is_active ? "Inactivar" : "Activar"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Eliminar ${agentProviderLabels[config.provider]}`}
+                onClick={() => setConfirmDelete(true)}
+                disabled={busy !== null}
+              >
+                <Trash2 />
+                Eliminar
+              </Button>
+            </>
+          )}
+        </span>
+      </div>
+      {confirmDelete && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Se eliminará la configuración y su API key cifrada. Esta acción no se puede deshacer.
+        </p>
+      )}
+      {error && <Alert className="mt-2">{error}</Alert>}
+    </li>
+  );
+}
 
 function AgentesIaSection() {
   const [configs, setConfigs] = useState<ApiAgentConfig[]>([]);
@@ -99,7 +224,8 @@ function AgentesIaSection() {
         <p className="mt-1.5 text-sm text-muted-foreground">
           Configura el proveedor de IA de tu cuenta: quedará disponible para analizar
           las fuentes de todos tus proyectos, no solo uno. La API key se guarda
-          cifrada y nunca se vuelve a mostrar.
+          cifrada y nunca se vuelve a mostrar. Si una key vence o cambia, inactiva o
+          elimina ese agente y guarda uno nuevo: solo los agentes activos se usan.
         </p>
 
         {loadError && (
@@ -116,38 +242,18 @@ function AgentesIaSection() {
           ) : (
             <ul className="flex flex-col gap-2">
               {configs.map((config) => (
-                <li
+                <AgentConfigRow
                   key={config.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/60 px-3.5 py-2.5"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-foreground">
-                      {agentProviderLabels[config.provider]}
-                      {config.model_name && (
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          {config.model_name}
-                        </span>
-                      )}
-                    </span>
-                    {config.base_url && (
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        {config.base_url}
-                      </span>
-                    )}
-                  </span>
-                  {config.has_api_key && (
-                    <Badge variant="outline">
-                      <Key className="size-3" />
-                      Key guardada
-                    </Badge>
-                  )}
-                  {config.is_active && (
-                    <Badge>
-                      <ShieldCheck className="size-3" />
-                      Activo
-                    </Badge>
-                  )}
-                </li>
+                  config={config}
+                  onChanged={(updated) =>
+                    setConfigs((current) =>
+                      current.map((c) => (c.id === updated.id ? updated : c))
+                    )
+                  }
+                  onDeleted={(configId) =>
+                    setConfigs((current) => current.filter((c) => c.id !== configId))
+                  }
+                />
               ))}
             </ul>
           )}

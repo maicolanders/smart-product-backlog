@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
 from src.domain.models.estimation import EstimationFactor, EstimationQuestion
+from src.domain.models.technical_spec import ApiEndpointSpec
 
 
 @dataclass
@@ -86,6 +87,43 @@ class PrioritizationResult:
     confidence: str | None
 
 
+@dataclass
+class StoryToSpecify:
+    id: str
+    story_type: str | None
+    role: str | None
+    need: str | None
+    benefit: str | None
+    acceptance_criteria: list[str] = field(default_factory=list)
+    story_points: int | None = None
+
+
+@dataclass
+class EpicToSpecify:
+    title: str
+    description: str | None
+    # En orden de prioridad del backlog final.
+    stories: list[StoryToSpecify] = field(default_factory=list)
+
+
+@dataclass
+class StorySpecResult:
+    story_id: str
+    technical_notes: str | None
+    tasks: list[str]
+    tests: list[str]
+
+
+@dataclass
+class EpicSpecResult:
+    overview: str
+    components: list[str]
+    data_model: list[str]
+    api_endpoints: list[ApiEndpointSpec]
+    risks: list[str]
+    stories: list[StorySpecResult]
+
+
 class AgentClientInterface(ABC):
     @abstractmethod
     async def generate_backlog_draft(
@@ -117,6 +155,14 @@ class AgentClientInterface(ABC):
     ) -> list[PrioritizationResult]:
         """Valora el valor de negocio, la urgencia y la reducción de riesgo de
         cada historia y propone su categoría MoSCoW (etapa 4)."""
+        pass
+
+    @abstractmethod
+    async def generate_epic_spec(
+        self, epic: EpicToSpecify, project_context: str, params: AgentCallParams
+    ) -> EpicSpecResult:
+        """Redacta la especificación técnica de una épica del backlog final:
+        arquitectura, modelo de datos, endpoints y tareas/pruebas por HU."""
         pass
 
 

@@ -9,9 +9,18 @@ from src.domain.models.pipeline_stage import (
     STAGE_CLASIFICACION,
     STAGE_ESTIMACION,
     STAGE_PRIORIZACION,
+    STAGE_SMART_BACKLOG,
     PipelineStage,
 )
-from src.domain.models.user_story import CLASSIFIED, DRAFT, ESTIMATED, PRIORITIZED, TYPE_IA
+from src.domain.models.pipeline_run import COMPLETED as RUN_COMPLETED
+from src.domain.models.user_story import (
+    CLASSIFIED,
+    DRAFT,
+    ESTIMATED,
+    FINAL,
+    PRIORITIZED,
+    TYPE_IA,
+)
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
 from src.domain.repositories.estimation_repository import EstimationRepositoryInterface
 from src.domain.repositories.pipeline_repository import PipelineRepositoryInterface
@@ -62,6 +71,8 @@ class ValidatePipelineStageUseCase:
             await self._close_estimation_stage(project_id)
         if decision == APPROVED and stage_number == STAGE_PRIORIZACION:
             await self._close_prioritization_stage(project_id)
+        if decision == APPROVED and stage_number == STAGE_SMART_BACKLOG:
+            await self._close_smart_backlog_stage(project_id)
 
         await self.pipeline_repository.create_hitl_validation(
             HitlValidation(
@@ -78,6 +89,8 @@ class ValidatePipelineStageUseCase:
             stage.status = COMPLETED
             stage = await self.pipeline_repository.update_stage(stage)
             run.current_stage = stage_number + 1
+            if stage_number == STAGE_SMART_BACKLOG:
+                run.status = RUN_COMPLETED
             await self.pipeline_repository.update_run(run)
         else:
             stage.status = PENDING
@@ -167,4 +180,20 @@ class ValidatePipelineStageUseCase:
 
         for story in estimated_stories:
             story.status = PRIORITIZED
+            await self.user_story_repository.update(story)
+
+    async def _close_smart_backlog_stage(self, project_id: UUID) -> None:
+        """Aprobación final: las HU priorizadas pasan a la versión final."""
+        epics = await self.epic_repository.list_by_project(str(project_id))
+        stories = await self.user_story_repository.list_by_epic_ids(
+            [str(epic.id) for epic in epics]
+        )
+        prioritized_stories = [s for s in stories if s.status == PRIORITIZED]
+        if not prioritized_stories:
+            raise BusinessRuleViolationException(
+                "No hay historias priorizadas para consolidar. Aprueba primero la etapa 4."
+            )
+
+        for story in prioritized_stories:
+            story.status = FINAL
             await self.user_story_repository.update(story)

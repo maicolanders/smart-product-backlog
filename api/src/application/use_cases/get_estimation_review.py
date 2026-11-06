@@ -3,7 +3,7 @@ from uuid import UUID
 from src.domain.exceptions import EntityNotFoundException
 from src.domain.models.epic import Epic
 from src.domain.models.estimation import Estimation
-from src.domain.models.user_story import CLASSIFIED, ESTIMATED, UserStory
+from src.domain.models.user_story import CLASSIFIED, ESTIMATED, FINAL, PRIORITIZED, UserStory
 from src.domain.repositories.epic_repository import EpicRepositoryInterface
 from src.domain.repositories.estimation_repository import EstimationRepositoryInterface
 from src.domain.repositories.project_repository import ProjectRepositoryInterface
@@ -37,7 +37,8 @@ class GetEstimationReviewUseCase:
             for story in await self.user_story_repository.list_by_epic_ids(
                 [str(epic.id) for epic in epics]
             )
-            if story.status in (CLASSIFIED, ESTIMATED) and story.epic_id in epics_by_id
+            if story.status in (CLASSIFIED, ESTIMATED, PRIORITIZED, FINAL)
+            and story.epic_id in epics_by_id
         ]
         estimations = await self.estimation_repository.get_by_story_ids(
             [str(story.id) for story in stories]

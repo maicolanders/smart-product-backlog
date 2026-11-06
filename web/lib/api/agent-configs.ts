@@ -90,3 +90,26 @@ export async function listAgentConfigs(): Promise<ApiAgentConfig[]> {
   if (!response.ok) throw new ApiError(errorMessage(data), response.status);
   return data as ApiAgentConfig[];
 }
+
+// Un agente inactivo conserva su API key pero no se usa en las llamadas a la IA.
+export async function setAgentConfigActive(
+  configId: string,
+  isActive: boolean
+): Promise<ApiAgentConfig> {
+  const response = await fetch(`/api/agent-configs/${configId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_active: isActive }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(errorMessage(data), response.status);
+  return data as ApiAgentConfig;
+}
+
+export async function deleteAgentConfig(configId: string): Promise<void> {
+  const response = await fetch(`/api/agent-configs/${configId}`, { method: "DELETE" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(errorMessage(data), response.status);
+  }
+}

@@ -214,6 +214,19 @@ CREATE TABLE prioritization (
     CONSTRAINT uq_prioritization_story_id UNIQUE (story_id)
 );
 
+-- Especificación técnica por épica del backlog final (generada por la IA
+-- una vez aprobada la etapa 5). content: {overview, components, data_model,
+-- api_endpoints: [{method, path, description}], risks,
+-- stories: [{story_id, technical_notes, tasks, tests}]}.
+CREATE TABLE technical_spec (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    epic_id         UUID NOT NULL REFERENCES epic(id) ON DELETE CASCADE,
+    content         JSONB NOT NULL,
+    generated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_technical_spec_epic_id UNIQUE (epic_id)
+);
+
 CREATE INDEX idx_project_member_user ON project_member(user_id);
 CREATE INDEX idx_team_project_project ON team_project(project_id);
 CREATE INDEX idx_team_member_user ON team_member(user_id);
@@ -225,6 +238,7 @@ CREATE INDEX idx_user_story_epic ON user_story(epic_id);
 CREATE INDEX idx_user_story_assignee ON user_story(assignee_id);
 CREATE INDEX idx_user_story_history_story ON user_story_history(story_id);
 CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);
+CREATE INDEX idx_technical_spec_project ON technical_spec(project_id);
 
 -- Registra la versión inicial de Alembic para sincronización con las migraciones
 CREATE TABLE IF NOT EXISTS alembic_version (

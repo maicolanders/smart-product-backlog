@@ -14,3 +14,14 @@ class HitlValidation:
     decision: str
     changes: str | None
     validated_at: datetime
+
+
+@dataclass
+class ValidationHistoryEntry:
+    """Validación HITL con el contexto necesario para mostrarla en el historial."""
+
+    validation: HitlValidation
+    project_id: UUID
+    project_name: str
+    stage_number: int
+    validated_by: str

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from src.domain.models.project import Project
+from src.domain.models.project import Project, ProjectListEntry, ProjectStoryTotals
 
 
 class ProjectRepositoryInterface(ABC):
@@ -23,7 +23,11 @@ class ProjectRepositoryInterface(ABC):
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
-    ) -> tuple[list[tuple[Project, int, int, str]], int]:
-        """Devuelve (filas, total). Cada fila es
-        (project, member_count, source_count, rol del usuario en el proyecto)."""
+    ) -> tuple[list[ProjectListEntry], int]:
+        """Devuelve (filas, total), con el avance del pipeline de cada proyecto."""
+        pass
+
+    @abstractmethod
+    async def story_totals(self, project_ids: list[str]) -> dict[str, ProjectStoryTotals]:
+        """HU, Story Points estimados e HU de tipo IA por proyecto."""
         pass

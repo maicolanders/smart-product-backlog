@@ -5,6 +5,8 @@ DRAFT = "draft"
 CLASSIFIED = "classified"
 ESTIMATED = "estimated"
 PRIORITIZED = "prioritized"
+# Etapa 5: la HU forma parte de la versión final del Smart Product Backlog.
+FINAL = "approved"
 
 TYPE_IA = "IA"
 TYPE_TRADICIONAL = "Tradicional"

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
+from src.application.use_cases.prioritization_support import METHOD_SETTING
 from src.domain.exceptions import EntityNotFoundException
 from src.domain.models.project import Project
 from src.domain.models.project_member import ProjectMember
@@ -16,6 +17,7 @@ from src.domain.repositories.team_project_repository import (
     TeamProjectRepositoryInterface,
 )
 from src.domain.repositories.team_repository import TeamRepositoryInterface
+from src.domain.services.project_templates import find_template
 
 OWNER_ROLE = "owner"
 
@@ -42,7 +44,16 @@ class CreateProjectUseCase:
         description: str | None,
         project_type: str | None,
         team_id: UUID | None = None,
+        template_key: str | None = None,
     ) -> Project:
+        settings = {}
+        if template_key is not None:
+            template = find_template(template_key)
+            if not template:
+                raise EntityNotFoundException(f"Plantilla {template_key} no encontrada")
+            project_type = project_type or template.project_type
+            settings = {METHOD_SETTING: template.prioritization_method, "template": template.key}
+
         team = None
         if team_id is not None:
             team = await self.team_repository.get_by_id(str(team_id))
@@ -55,6 +66,7 @@ class CreateProjectUseCase:
             description=description,
             project_type=project_type,
             created_at=datetime.now(timezone.utc),
+            settings=settings,
         )
         created = await self.project_repository.create(project)
 

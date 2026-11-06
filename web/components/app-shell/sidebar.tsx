@@ -6,6 +6,7 @@ import {
   Plus,
   Folder,
   History,
+  LayoutDashboard,
   LayoutTemplate,
   Settings,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { Logo } from "@/components/logo";
 
 const navItems = [
   { href: "/nuevo-proyecto", label: "Nuevo proyecto", icon: Plus },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/proyectos", label: "Mis proyectos", icon: Folder },
   { href: "/historial", label: "Historial", icon: History },
   { href: "/plantillas", label: "Plantillas", icon: LayoutTemplate },
@@ -69,7 +71,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
 function Sidebar() {
   return (
-    <aside className="hidden w-[280px] shrink-0 border-r border-border bg-background lg:block">
+    <aside className="hidden w-[280px] shrink-0 border-r border-border bg-background lg:block print:hidden">
       <SidebarNavContent />
     </aside>
   );

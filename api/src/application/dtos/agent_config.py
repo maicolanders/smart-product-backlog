@@ -31,6 +31,10 @@ class CreateAgentConfigRequestDTO(BaseModel):
         return self
 
 
+class UpdateAgentConfigRequestDTO(BaseModel):
+    is_active: bool
+
+
 class AgentConfigResponseDTO(BaseModel):
     id: str
     provider: AgentProvider
