@@ -17,9 +17,10 @@ El módulo `docker` contiene la infraestructura de contenedores para compilar, e
 `docker-compose.yml` y `.env.example` viven en la **raíz del repo** (no
 dentro de `docker/`), porque `docker compose up` se ejecuta desde ahí según
 `AGENTS.md`. Los Dockerfiles de la API y la web viven en la carpeta de cada
-servicio (`api/Dockerfile`, `web/Dockerfile`) para que plataformas como
-Railway los detecten al usar esa carpeta como *root directory*; `docker/`
-solo conserva el de Postgres:
+servicio (`api/Dockerfile`, `web/Dockerfile`), pero **todos se construyen con
+la raíz del repo como contexto** (igual en Docker Compose y en Railway), por
+eso el único `.dockerignore` es el de la raíz. `docker/` conserva el de
+Postgres:
 
 ```text
 smart-product-backlog/
@@ -186,17 +187,21 @@ posteriores.
 
 ## 🚂 Despliegue en Railway
 
-Cada servicio de Railway apunta a su carpeta con **Settings → Root Directory**
-(`api` o `web`); Railway usa entonces el `Dockerfile` de esa carpeta. La base
-de datos es el plugin Postgres de Railway: `start.sh` convierte su
-`DATABASE_URL` (`postgresql://`) al driver `asyncpg` y aplica las migraciones
-de Alembic al arrancar, sin necesidad de `schema.sql`.
+Cada servicio de Railway (API y web) se conecta al repo **sin Root Directory**
+(vacío: el build usa la raíz del repo como contexto) y con
+**Settings → Config-as-code → Railway Config File** apuntando a su archivo:
 
-| Servicio | Root Directory | Variables |
+| Servicio | Config file | Variables |
 | :--- | :--- | :--- |
-| API | `api` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `JWT_SECRET_KEY`, `AGENT_CONFIG_ENCRYPTION_KEY`, `CORS_ORIGINS` (URL pública de la web), `STORAGE_ROOT` (ruta de un volumen montado) |
-| Web | `web` | `NEXT_PUBLIC_API_URL` (URL pública de la API), `API_INTERNAL_URL` (`http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}` o la URL pública de la API) |
+| API | `/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `JWT_SECRET_KEY`, `AGENT_CONFIG_ENCRYPTION_KEY`, `CORS_ORIGINS` (URL pública de la web), `STORAGE_ROOT` (ruta de un volumen montado) |
+| Web | `/web/railway.json` | `NEXT_PUBLIC_API_URL` (URL pública de la API; se incrusta en el build), `API_INTERNAL_URL` (`http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}` o la URL pública de la API) |
+
+Cada `railway.json` fija su `dockerfilePath` (`api/Dockerfile` o
+`web/Dockerfile`) y `watchPatterns`, para que un cambio en `web/` no
+redespliegue la API y viceversa. La base de datos es el plugin Postgres de
+Railway: `api/start.sh` convierte su `DATABASE_URL` (`postgresql://`) al
+driver `asyncpg` y aplica las migraciones de Alembic al arrancar, sin
+necesidad de `schema.sql`.
 
 Sin un volumen montado en `STORAGE_ROOT`, las fuentes subidas se pierden en
 cada redeploy.
-

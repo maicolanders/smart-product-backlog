@@ -1,4 +1,5 @@
-# Backend API (FastAPI + uv) — build context: ./api (root directory en Railway)
+# Backend API (FastAPI + uv) — build context: RAÍZ del repo (docker compose y
+# Railway construyen desde ahí con `-f api/Dockerfile`).
 FROM python:3.12-slim
 
 RUN apt-get update \
@@ -13,10 +14,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 # Instala dependencias primero (capa cacheable independiente del código fuente)
-COPY pyproject.toml uv.lock ./
+COPY api/pyproject.toml api/uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
-COPY . .
+COPY api/ .
 RUN uv sync --frozen --no-dev
 
 EXPOSE 8000

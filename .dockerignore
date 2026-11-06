@@ -1,0 +1,24 @@
+# El contexto de build de api/ y web/ es la raíz del repo: solo este
+# .dockerignore aplica.
+.git/
+**/.env
+**/.env.*
+!.env.example
+**/.DS_Store
+
+# API
+api/.venv/
+**/__pycache__/
+**/*.py[cod]
+api/.pytest_cache/
+api/.ruff_cache/
+api/storage/
+
+# Web
+web/node_modules/
+web/.next/
+web/npm-debug.log*
+
+# Fuera de las imágenes de api/ y web/
+docs/
+graphify-out/

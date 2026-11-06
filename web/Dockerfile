@@ -1,13 +1,14 @@
-# Frontend (Next.js, standalone output) — build context: ./web (root directory en Railway)
+# Frontend (Next.js, standalone output) — build context: RAÍZ del repo (docker
+# compose y Railway construyen desde ahí con `-f web/Dockerfile`).
 FROM node:20-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./
 RUN npm ci
 
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY web/ .
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
