@@ -165,16 +165,19 @@ function SmartBacklogReview({ projectId }: { projectId: string }) {
               <div className="flex-1">
                 <h2 className="text-sm font-semibold text-foreground">Aprobación final registrada</h2>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
-                  El Smart Product Backlog quedó cerrado. Descárgalo en CSV o JSON, revisa el
-                  reporte con el análisis del trabajo o genera la spec técnica para desarrollar.
+                  El Smart Product Backlog quedó cerrado. Planifica los sprints y registra las
+                  ceremonias del equipo, revisa el reporte o genera la spec técnica.
                 </p>
               </div>
-              <div className="flex w-full gap-2 sm:w-auto">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <Button asChild variant="outline" className="flex-1 sm:flex-none">
                   <Link href={`/proyectos/${projectId}/reporte`}>Ver reporte</Link>
                 </Button>
-                <Button asChild className="flex-1 sm:flex-none">
+                <Button asChild variant="outline" className="flex-1 sm:flex-none">
                   <Link href={`/proyectos/${projectId}/spec`}>Spec técnica</Link>
+                </Button>
+                <Button asChild className="flex-1 sm:flex-none">
+                  <Link href={`/proyectos/${projectId}/scrum`}>Ir a Sprints</Link>
                 </Button>
               </div>
             </Card>

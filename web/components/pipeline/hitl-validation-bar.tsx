@@ -43,7 +43,7 @@ function HitlValidationBar({
   }
 
   return (
-    <div className="sticky bottom-4 z-10 rounded-lg border border-card-border bg-card/95 p-4 shadow-float backdrop-blur sm:px-5">
+    <div className="sticky bottom-4 z-10 rounded-lg border border-card-border bg-card/90 p-4 shadow-float backdrop-blur-xl animate-in fade-in-0 slide-in-from-bottom-4 duration-500 sm:px-5">
       {showNotes && (
         <div className="mb-3 flex flex-col gap-1.5">
           <Label htmlFor="hitl-reject-notes">¿Qué le falta o sobra? (opcional)</Label>

@@ -36,7 +36,7 @@ function UserAvatar({ user, className }: { user: AppUser; className?: string }) 
   return (
     <span
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground",
+        "flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-primary text-sm font-medium text-primary-foreground ring-2 ring-background shadow-card",
         className
       )}
     >

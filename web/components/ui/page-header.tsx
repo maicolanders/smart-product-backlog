@@ -22,12 +22,13 @@ function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        "flex animate-fade-up flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
       <div className="min-w-0">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="h-px w-5 bg-brand" />
           {eyebrow}
         </span>
         <h1 className="mt-1.5 font-display text-[28px] leading-tight text-foreground sm:text-[34px]">

@@ -14,7 +14,7 @@ function AuthCard({
   footer: ReactNode;
 }) {
   return (
-    <Card className="w-full max-w-md p-7 sm:p-9">
+    <Card className="w-full max-w-md bg-card/85 p-7 shadow-float backdrop-blur-xl sm:p-9">
       <h1 className="font-display text-2xl text-foreground sm:text-[1.75rem]">
         {title}
       </h1>

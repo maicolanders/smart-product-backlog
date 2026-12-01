@@ -244,6 +244,36 @@ mezclar sets):
 
 ---
 
+## 6.1 Capa moderna e interacción
+
+- **Acento de marca** `--brand` (`#2E7D5B`, oscuro `#5FC08F`) y `--brand-soft`:
+  foco (`--ring`), indicador activo del menú, línea del eyebrow, gráficas y
+  tonos de KPI. La acción principal sigue siendo la tinta `--primary`.
+- **Degradados**: `--gradient-primary` (botón primario, ítem activo, avatar,
+  `StepBadge`) vía la utilidad `bg-gradient-primary`; `--gradient-glow`
+  (fondo decorativo de la app) vía `bg-glow`.
+- **Elevación**: `--shadow-hover` para el hover de tarjetas y botones.
+  `Card interactive` sube 2px y refuerza el borde; úsalo en tarjetas que son
+  enlace o abren algo.
+- **Modo oscuro**: `data-theme="dark"` en `<html>` redefine todos los tokens.
+  El script en línea de `app/layout.tsx` lo fija antes de pintar (preferencia
+  guardada o la del sistema); `ThemeToggle` / `useTheme` lo cambian. La
+  variante `dark:` de Tailwind sigue a ese atributo. No usar hex ni
+  `bg-white`/`text-black` en componentes: rompen el modo oscuro.
+- **Movimiento** (`app/globals.css`): `animate-fade-up` (entrada), `stagger`
+  (hijos en cascada), `animate-grow-x/y` (barras), `skeleton` (carga). Cada
+  página entra con `app/(app)/template.tsx` y muestra `PageSkeleton` desde
+  `loading.tsx`. Todo se desactiva con `prefers-reduced-motion`.
+- **Superficies fijas**: utilidad `glass` (fondo translúcido + blur) para la
+  topbar y barras sticky.
+- **Paleta de comandos** (`components/app-shell/command-palette.tsx`):
+  `Ctrl/⌘ K` navega a secciones, busca proyectos y cambia el tema.
+- **KPIs**: `StatTile` acepta `icon` y `tone` (`brand`, `success`, `warning`,
+  `danger`, `info`) y anima los valores numéricos con `AnimatedNumber`.
+  `BarSeries` muestra el valor al pasar el cursor.
+
+---
+
 ## 7. Cómo lo deben usar los agentes
 
 1. Cuando arranque el desarrollo del frontend, importar
@@ -257,7 +287,8 @@ mezclar sets):
    con paso numerado, badge de categoría, dropzone, botón pill) en vez de
    crear variantes ad-hoc — así lo pide `AGENTS.md` (regla de reutilización
    de patrones).
-4. Este documento parte de la pantalla "Nuevo proyecto" (light mode) y se
-   amplió con los patrones de listado, etapas y validación HITL. Si
+4. Este documento parte de la pantalla "Nuevo proyecto" y se amplió con
+   los patrones de listado, etapas, validación HITL, modo oscuro y la capa
+   de interacción (sección 6.1). Si
    llegan más pantallas o un modo oscuro, ampliar aquí antes de
    implementar, no inventar valores en el componente.

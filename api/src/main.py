@@ -11,6 +11,7 @@ from src.presentation.api.v1.history import router as history_router
 from src.presentation.api.v1.insights import router as insights_router
 from src.presentation.api.v1.prioritization import router as prioritization_router
 from src.presentation.api.v1.projects import router as projects_router
+from src.presentation.api.v1.scrum import router as scrum_router
 from src.presentation.api.v1.smart_backlog import router as smart_backlog_router
 from src.presentation.api.v1.teams import router as teams_router
 from src.presentation.api.v1.users import router as users_router
@@ -42,6 +43,7 @@ app.include_router(prioritization_router, prefix="/api/v1")
 app.include_router(smart_backlog_router, prefix="/api/v1")
 app.include_router(history_router, prefix="/api/v1")
 app.include_router(insights_router, prefix="/api/v1")
+app.include_router(scrum_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():

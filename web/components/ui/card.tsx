@@ -2,12 +2,20 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+// `interactive` añade elevación al pasar el cursor (tarjetas que son enlace
+// o abren algo).
+function Card({
+  className,
+  interactive = false,
+  ...props
+}: React.ComponentProps<"div"> & { interactive?: boolean }) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "bg-card text-card-foreground rounded-lg border border-card-border shadow-card",
+        "bg-card text-card-foreground rounded-lg border border-card-border shadow-card transition-[transform,box-shadow,border-color] duration-300",
+        interactive &&
+          "hover:-translate-y-0.5 hover:border-border-strong hover:shadow-hover focus-within:border-border-strong",
         className
       )}
       {...props}

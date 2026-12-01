@@ -19,6 +19,15 @@
 %% el mínimo necesario para que las relaciones dibujadas sean válidas.
 
 erDiagram
+    PROJECT ||--o{ SPRINT : runs
+    SPRINT ||--o{ SPRINT_ITEM : commits
+    USER_STORY ||--o{ SPRINT_ITEM : planned_in
+    SPRINT_ITEM ||--o{ SPRINT_ITEM_EVENT : moves
+    SPRINT ||--o{ CEREMONY : holds
+    CEREMONY ||--o{ DAILY_ENTRY : records
+    CEREMONY ||--o{ RETRO_ITEM : collects
+    CEREMONY ||--o{ HEALTH_SCORE : measures
+    SPRINT ||--o{ DEFECT : reports
     PROJECT ||--o{ PROJECT_MEMBER : has
     PROJECT ||--o{ SOURCE : contains
     PROJECT ||--o{ PIPELINE_RUN : executes
@@ -241,4 +250,81 @@ erDiagram
         uuid epic_id FK
         json content
         timestamp generated_at
+    }
+
+    SPRINT {
+        uuid id PK
+        uuid project_id FK
+        int number
+        text goal
+        date start_date
+        date end_date
+        string status
+        int committed_points
+    }
+
+    SPRINT_ITEM {
+        uuid id PK
+        uuid sprint_id FK
+        uuid story_id FK
+        int story_points
+        string board_status
+        string review_result
+        boolean carried_over
+        timestamp started_at
+        timestamp done_at
+    }
+
+    SPRINT_ITEM_EVENT {
+        uuid id PK
+        uuid sprint_item_id FK
+        string from_status
+        string to_status
+        uuid changed_by FK
+        timestamp changed_at
+    }
+
+    CEREMONY {
+        uuid id PK
+        uuid sprint_id FK
+        string type
+        date held_on
+        text notes
+    }
+
+    DAILY_ENTRY {
+        uuid id PK
+        uuid ceremony_id FK
+        uuid user_id FK
+        text yesterday
+        text today
+        text blockers
+        int mood
+    }
+
+    RETRO_ITEM {
+        uuid id PK
+        uuid ceremony_id FK
+        string category
+        text text
+        uuid owner_id FK
+        boolean done
+    }
+
+    HEALTH_SCORE {
+        uuid id PK
+        uuid ceremony_id FK
+        uuid user_id FK
+        string dimension
+        int score
+    }
+
+    DEFECT {
+        uuid id PK
+        uuid sprint_id FK
+        uuid story_id FK
+        text title
+        string severity
+        boolean escaped
+        timestamp resolved_at
     }

@@ -227,6 +227,92 @@ CREATE TABLE technical_spec (
     CONSTRAINT uq_technical_spec_epic_id UNIQUE (epic_id)
 );
 
+-- ---- Ejecución Scrum: sprints, tablero, ceremonias y defectos ----
+CREATE TABLE sprint (
+    id               UUID PRIMARY KEY,
+    project_id       UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    number           INTEGER NOT NULL,
+    goal             TEXT,
+    start_date       DATE NOT NULL,
+    end_date         DATE NOT NULL,
+    status           VARCHAR(20) NOT NULL,          -- planned | active | closed
+    committed_points INTEGER NOT NULL DEFAULT 0,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_sprint_project_number UNIQUE (project_id, number)
+);
+
+CREATE TABLE sprint_item (
+    id            UUID PRIMARY KEY,
+    sprint_id     UUID NOT NULL REFERENCES sprint(id) ON DELETE CASCADE,
+    story_id      UUID NOT NULL REFERENCES user_story(id) ON DELETE CASCADE,
+    story_points  INTEGER NOT NULL DEFAULT 0,
+    board_status  VARCHAR(20) NOT NULL,             -- todo | in_progress | review | done
+    review_result VARCHAR(20),                      -- accepted | rejected
+    carried_over  BOOLEAN NOT NULL DEFAULT false,
+    started_at    TIMESTAMPTZ,
+    done_at       TIMESTAMPTZ,
+    CONSTRAINT uq_sprint_item_story UNIQUE (sprint_id, story_id)
+);
+
+CREATE TABLE sprint_item_event (
+    id             UUID PRIMARY KEY,
+    sprint_item_id UUID NOT NULL REFERENCES sprint_item(id) ON DELETE CASCADE,
+    from_status    VARCHAR(20) NOT NULL,
+    to_status      VARCHAR(20) NOT NULL,
+    changed_by     UUID REFERENCES "user"(id) ON DELETE SET NULL,
+    changed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE ceremony (
+    id         UUID PRIMARY KEY,
+    sprint_id  UUID NOT NULL REFERENCES sprint(id) ON DELETE CASCADE,
+    type       VARCHAR(20) NOT NULL,                -- planning | daily | review | retro
+    held_on    DATE NOT NULL,
+    notes      TEXT,
+    created_by UUID REFERENCES "user"(id) ON DELETE SET NULL,
+    CONSTRAINT uq_ceremony_sprint_type_day UNIQUE (sprint_id, type, held_on)
+);
+
+CREATE TABLE daily_entry (
+    id          UUID PRIMARY KEY,
+    ceremony_id UUID NOT NULL REFERENCES ceremony(id) ON DELETE CASCADE,
+    user_id     UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    yesterday   TEXT,
+    today       TEXT,
+    blockers    TEXT,
+    mood        INTEGER NOT NULL CONSTRAINT chk_daily_entry_mood CHECK (mood BETWEEN 1 AND 5),
+    CONSTRAINT uq_daily_entry_user UNIQUE (ceremony_id, user_id)
+);
+
+CREATE TABLE retro_item (
+    id          UUID PRIMARY KEY,
+    ceremony_id UUID NOT NULL REFERENCES ceremony(id) ON DELETE CASCADE,
+    category    VARCHAR(20) NOT NULL,               -- went_well | to_improve | action
+    text        TEXT NOT NULL,
+    owner_id    UUID REFERENCES "user"(id) ON DELETE SET NULL,
+    done        BOOLEAN NOT NULL DEFAULT false
+);
+
+CREATE TABLE health_score (
+    id          UUID PRIMARY KEY,
+    ceremony_id UUID NOT NULL REFERENCES ceremony(id) ON DELETE CASCADE,
+    user_id     UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    dimension   VARCHAR(40) NOT NULL,
+    score       INTEGER NOT NULL CONSTRAINT chk_health_score_range CHECK (score BETWEEN 1 AND 5),
+    CONSTRAINT uq_health_score UNIQUE (ceremony_id, user_id, dimension)
+);
+
+CREATE TABLE defect (
+    id          UUID PRIMARY KEY,
+    sprint_id   UUID NOT NULL REFERENCES sprint(id) ON DELETE CASCADE,
+    story_id    UUID REFERENCES user_story(id) ON DELETE SET NULL,
+    title       TEXT NOT NULL,
+    severity    VARCHAR(10) NOT NULL,               -- baja | media | alta
+    escaped     BOOLEAN NOT NULL DEFAULT false,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolved_at TIMESTAMPTZ
+);
+
 CREATE INDEX idx_project_member_user ON project_member(user_id);
 CREATE INDEX idx_team_project_project ON team_project(project_id);
 CREATE INDEX idx_team_member_user ON team_member(user_id);
@@ -239,6 +325,14 @@ CREATE INDEX idx_user_story_assignee ON user_story(assignee_id);
 CREATE INDEX idx_user_story_history_story ON user_story_history(story_id);
 CREATE INDEX idx_hitl_validation_stage ON hitl_validation(stage_id);
 CREATE INDEX idx_technical_spec_project ON technical_spec(project_id);
+CREATE INDEX ix_sprint_project_id ON sprint(project_id);
+CREATE INDEX ix_sprint_item_sprint_id ON sprint_item(sprint_id);
+CREATE INDEX ix_sprint_item_event_sprint_item_id ON sprint_item_event(sprint_item_id);
+CREATE INDEX ix_ceremony_sprint_id ON ceremony(sprint_id);
+CREATE INDEX ix_daily_entry_ceremony_id ON daily_entry(ceremony_id);
+CREATE INDEX ix_retro_item_ceremony_id ON retro_item(ceremony_id);
+CREATE INDEX ix_health_score_ceremony_id ON health_score(ceremony_id);
+CREATE INDEX ix_defect_sprint_id ON defect(sprint_id);
 
 -- Registra la versión inicial de Alembic para sincronización con las migraciones
 CREATE TABLE IF NOT EXISTS alembic_version (

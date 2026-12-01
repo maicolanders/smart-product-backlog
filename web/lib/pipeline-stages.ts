@@ -36,9 +36,10 @@ export function isStageReached(pipeline: ApiPipelineStatus, stageNumber: number)
   return first !== undefined && first.status !== "pending";
 }
 
-// Ruta de la etapa más avanzada a la que el proyecto ya llegó; si aún no hay
-// backlog generado, la carga de fuentes.
+// Ruta de la etapa más avanzada a la que el proyecto ya llegó; con el backlog
+// final aprobado, la ejecución Scrum; si aún no hay backlog, la carga de fuentes.
 export function furthestStageHref(projectId: string, pipeline: ApiPipelineStatus): string {
+  if (isBacklogFinal(pipeline)) return `/proyectos/${projectId}/scrum`;
   const stage = PROJECT_STAGES.findLast(
     (candidate) => candidate.slug !== null && isStageReached(pipeline, candidate.number)
   );

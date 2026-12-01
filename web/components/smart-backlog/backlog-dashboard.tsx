@@ -1,4 +1,4 @@
-import { FileJson, FileSpreadsheet } from "lucide-react";
+import { FileJson, FileSpreadsheet, FlaskConical, Gauge, Layers, ListChecks } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DistributionCard, ShareBar, StatTile } from "@/components/ui/stats";
@@ -61,11 +61,13 @@ function BacklogDashboard({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Épicas" value={summary.total_epics} />
-        <StatTile label="Historias" value={summary.total_stories} />
-        <StatTile label="Story Points" value={summary.total_story_points} />
+      <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Épicas" value={summary.total_epics} icon={Layers} tone="info" />
+        <StatTile label="Historias" value={summary.total_stories} icon={ListChecks} tone="brand" />
+        <StatTile label="Story Points" value={summary.total_story_points} icon={Gauge} tone="success" />
         <StatTile
+          icon={FlaskConical}
+          tone="warning"
           label="Spikes"
           value={summary.spikes}
           hint="Requieren investigación"

@@ -1,10 +1,7 @@
-import csv
-import io
-import re
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 
 from src.application.dtos.smart_backlog import (
     SmartBacklogEpicDTO,
@@ -16,6 +13,7 @@ from src.application.use_cases.get_final_backlog import GetFinalBacklogUseCase
 from src.application.use_cases.get_smart_backlog import GetSmartBacklogUseCase, SmartBacklog
 from src.domain.models.user import User
 from src.domain.services.backlog_consolidator import BacklogItem
+from src.presentation.api.v1.csv_export import attachment, slugify, to_csv
 from src.presentation.api.v1.errors import HANDLED_EXCEPTIONS, to_http_exception
 from src.presentation.dependencies import (
     get_current_user,
@@ -88,42 +86,31 @@ def to_smart_backlog_response(backlog: SmartBacklog) -> SmartBacklogResponseDTO:
     )
 
 
-def _csv_cell(value: object) -> object:
-    """Evita que Excel/Sheets interpreten como fórmula un texto que empieza
-    por =, +, - o @ (CSV injection, OWASP)."""
-    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + value
-    return value
-
-
 def _to_csv(backlog: SmartBacklogResponseDTO) -> str:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer)
-    writer.writerow(CSV_COLUMNS)
+    rows: list[list[object]] = [list(CSV_COLUMNS)]
     for epic in backlog.epics:
         for story in epic.stories:
-            row = [
-                story.priority,
-                epic.title,
-                story.id,
-                story.role,
-                story.need,
-                story.benefit,
-                " | ".join(story.acceptance_criteria),
-                story.story_type,
-                story.story_points,
-                "si" if story.needs_spike else "no",
-                story.moscow,
-                story.score,
-            ]
-            writer.writerow([_csv_cell(value) for value in row])
-    # BOM para que Excel abra bien las tildes.
-    return "\ufeff" + buffer.getvalue()
+            rows.append(
+                [
+                    story.priority,
+                    epic.title,
+                    story.id,
+                    story.role,
+                    story.need,
+                    story.benefit,
+                    " | ".join(story.acceptance_criteria),
+                    story.story_type,
+                    story.story_points,
+                    "si" if story.needs_spike else "no",
+                    story.moscow,
+                    story.score,
+                ]
+            )
+    return to_csv(rows)
 
 
 def _filename(project_name: str, extension: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", project_name.lower()).strip("-") or "backlog"
-    return f"smart-backlog-{slug}.{extension}"
+    return f"smart-backlog-{slugify(project_name, 'backlog')}.{extension}"
 
 
 @router.get("/{project_id}/smart-backlog", response_model=SmartBacklogResponseDTO)
@@ -154,9 +141,4 @@ async def export_smart_backlog(
         content, media_type = _to_csv(backlog), "text/csv; charset=utf-8"
     else:
         content, media_type = backlog.model_dump_json(indent=2), "application/json"
-    filename = _filename(backlog.project_name, format)
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return attachment(content, media_type, _filename(backlog.project_name, format))

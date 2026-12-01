@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, FileCode2, FolderOpen, Plus } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  BarChart3,
+  FileCode2,
+  FolderOpen,
+  Plus,
+  SquareKanban,
+  Folder,
+  ListChecks,
+  Gauge,
+  ShieldCheck,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +19,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DistributionCard, ShareBar, StatTile } from "@/components/ui/stats";
 import { HistoryItem } from "@/components/historial/validation-history";
 import { ProjectStageBadge } from "@/components/proyectos/project-stage-badge";
+import { PortfolioMetricsExport } from "@/components/dashboard/portfolio-metrics-export";
 import type { ApiDashboard } from "@/lib/api/insights";
 import { FINAL_STAGE, PROJECT_STAGES } from "@/lib/pipeline-stages";
 
@@ -27,7 +40,19 @@ function ProjectRow({ project }: { project: ApiDashboard["projects"][number] }) 
       </div>
       <ProjectStageBadge stage={project.current_stage} status={project.stage_status} />
       {isFinal && (
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/proyectos/${project.id}/scrum`}>
+              <SquareKanban />
+              Sprints
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/proyectos/${project.id}/metricas`}>
+              <Activity />
+              Métricas
+            </Link>
+          </Button>
           <Button asChild variant="outline" size="sm">
             <Link href={`/proyectos/${project.id}/reporte`}>
               <BarChart3 />
@@ -63,12 +88,15 @@ function PortfolioDashboard({ dashboard }: { dashboard: ApiDashboard }) {
         title="Panorama de tus proyectos"
         description="Avance del pipeline, tamaño de los backlogs y actividad de validación de todos los proyectos en los que participas."
         actions={
-          <Button asChild>
-            <Link href="/nuevo-proyecto">
-              <Plus />
-              Nuevo proyecto
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <PortfolioMetricsExport projects={dashboard.projects} />
+            <Button asChild>
+              <Link href="/nuevo-proyecto">
+                <Plus />
+                Nuevo proyecto
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -84,19 +112,25 @@ function PortfolioDashboard({ dashboard }: { dashboard: ApiDashboard }) {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile
+              icon={Folder}
+              tone="info"
               label="Proyectos"
               value={dashboard.total_projects}
               hint={`${dashboard.completed_projects} con backlog final`}
             />
             <StatTile
+              icon={ListChecks}
+              tone="brand"
               label="Historias"
               value={dashboard.total_stories}
               hint={`${dashboard.ia_stories} de tipo IA`}
             />
-            <StatTile label="Story Points" value={dashboard.total_story_points} />
+            <StatTile label="Story Points" value={dashboard.total_story_points} icon={Gauge} tone="success" />
             <StatTile
+              icon={ShieldCheck}
+              tone="warning"
               label="Aprobación HITL"
               value={`${approvalRate}%`}
               hint={`${dashboard.approved_validations} aprobadas · ${dashboard.rejected_validations} rechazadas`}

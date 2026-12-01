@@ -5,7 +5,7 @@ from src.domain.models.estimation import Estimation
 from src.domain.models.prioritization import Prioritization
 from src.domain.models.user_story import PRIORITIZED, UserStory
 from src.domain.services.backlog_consolidator import BacklogItem, consolidate, summarize
-from src.presentation.api.v1.smart_backlog import _csv_cell
+from src.presentation.api.v1.csv_export import csv_cell
 
 
 def _epic(title):
@@ -68,6 +68,6 @@ def test_summarize_counts_types_moscow_and_spikes():
 
 
 def test_csv_cell_neutralizes_formulas():
-    assert _csv_cell("=HYPERLINK('x')") == "'=HYPERLINK('x')"
-    assert _csv_cell("Como usuario") == "Como usuario"
-    assert _csv_cell(5) == 5
+    assert csv_cell("=HYPERLINK('x')") == "'=HYPERLINK('x')"
+    assert csv_cell("Como usuario") == "Como usuario"
+    assert csv_cell(5) == 5

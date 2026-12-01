@@ -46,7 +46,7 @@
   --border: #e6e1d6;
   --border-strong: #d3ccbb;      /* hover de inputs y botones outline */
   --input: #e6e1d6;
-  --ring: #1b2420;
+  --ring: #2e7d5b;
 
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
@@ -89,6 +89,20 @@
   /* ---- Sombras (muy suaves; el diseño separa por espacio y color) ---- */
   --shadow-card: 0 1px 2px rgb(29 33 29 / 0.04), 0 6px 18px -10px rgb(29 33 29 / 0.1);
   --shadow-float: 0 10px 32px -10px rgb(29 33 29 / 0.22);
+  --shadow-hover: 0 2px 4px rgb(29 33 29 / 0.04), 0 16px 32px -14px rgb(29 33 29 / 0.2);
+
+  /* ---- Acento de marca (verde esmeralda) ----
+   * Indicadores activos, foco, gráficas y degradados. No reemplaza a
+   * --primary (tinta) como color de acción principal. */
+  --brand: #2e7d5b;
+  --brand-foreground: #ffffff;
+  --brand-soft: #e3f1ea;
+
+  /* Degradados de superficie: CTA primario, avatar y fondo decorativo. */
+  --gradient-primary: linear-gradient(135deg, #1b2420 0%, #2c4a3c 100%);
+  --gradient-glow:
+    radial-gradient(60rem 30rem at 100% -10%, rgb(46 125 91 / 0.09), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, rgb(155 79 209 / 0.06), transparent 60%);
 
   /* ---- Tipografía ----
    * --font-lora / --font-geist-sans son inyectadas por next/font en
@@ -141,8 +155,13 @@
   --color-accent-trad-bg: var(--accent-trad-bg);
   --color-accent-trad-fg: var(--accent-trad-fg);
 
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+
   --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
+  --shadow-hover: var(--shadow-hover);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
@@ -153,12 +172,75 @@
   --radius-full: var(--radius-pill);
 }
 
-/* Modo oscuro: no está definido en el diseño de referencia (solo hay
-   versión clara). Placeholder a completar cuando exista spec de dark mode;
-   por ahora hereda los mismos valores para no romper `prefers-color-scheme`. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #f7f5ef;
-    --foreground: #1d211d;
-  }
+/* ---- Modo oscuro ----
+ * Se activa con data-theme="dark" en <html>. Un script en línea de
+ * app/layout.tsx lo fija antes del primer pintado según la preferencia
+ * guardada o la del sistema (ver components/app-shell/theme-toggle.tsx). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #111412;
+  --foreground: #ecebe4;
+
+  --card: #191d1a;
+  --card-foreground: #ecebe4;
+  --card-border: #2a302c;
+
+  --popover: #1d221e;
+  --popover-foreground: #ecebe4;
+
+  --primary: #ecebe4;
+  --primary-foreground: #121512;
+  --primary-hover: #d8d7cd;
+
+  --secondary: #232925;
+  --secondary-foreground: #ecebe4;
+  --muted: #232925;
+  --muted-foreground: #a09d92;
+  --accent: #232925;
+  --accent-foreground: #ecebe4;
+
+  --border: #2a302c;
+  --border-strong: #3c443e;
+  --input: #313833;
+  --ring: #5fc08f;
+
+  --destructive: #ef6b62;
+  --destructive-foreground: #121512;
+
+  --accent-audio-bg: #2d1f3a;
+  --accent-audio-fg: #cfa3f2;
+  --accent-docs-bg: #163022;
+  --accent-docs-fg: #6fd49a;
+  --accent-images-bg: #15263d;
+  --accent-images-fg: #84b3ff;
+  --accent-text-bg: #1d2140;
+  --accent-text-fg: #a3aaf7;
+
+  --success-bg: #163022;
+  --success-fg: #6fd49a;
+  --warning-bg: #33290f;
+  --warning-fg: #e8b65c;
+  --danger-bg: #3a1b19;
+  --danger-fg: #f39189;
+  --info-bg: #15263d;
+  --info-fg: #84b3ff;
+
+  --accent-ia-bg: #2d1f3a;
+  --accent-ia-fg: #cc98f2;
+  --accent-trad-bg: #12302f;
+  --accent-trad-fg: #6fd1cd;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -10px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 12px 36px -10px rgb(0 0 0 / 0.65);
+  --shadow-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 36px -14px rgb(0 0 0 / 0.7);
+
+  --brand: #5fc08f;
+  --brand-foreground: #0f1a14;
+  --brand-soft: #173326;
+
+  --gradient-primary: linear-gradient(135deg, #f1f0ea 0%, #cfe6d9 100%);
+  --gradient-glow:
+    radial-gradient(60rem 30rem at 100% -10%, rgb(95 192 143 / 0.08), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, rgb(207 163 242 / 0.05), transparent 60%);
 }

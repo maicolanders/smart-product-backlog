@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Check, FileCode2, FolderOpen, Lock } from "lucide-react";
+import { Activity, BarChart3, Check, FileCode2, FolderOpen, SquareKanban, Lock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { FINAL_STAGE, PROJECT_STAGES, sourcesHref } from "@/lib/pipeline-stages";
 
 const itemClass =
-  "flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] transition-colors";
-// Vistas disponibles una vez aprobado el backlog final.
+  "flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] transition-all duration-200";
+// Vistas disponibles una vez aprobado el backlog final: ejecución Scrum,
+// métricas del equipo, reporte y spec técnica.
 const FINAL_VIEWS = [
+  { slug: "scrum", label: "Sprints", icon: SquareKanban },
+  { slug: "metricas", label: "Métricas", icon: Activity },
   { slug: "reporte", label: "Reporte", icon: BarChart3 },
   { slug: "spec", label: "Spec", icon: FileCode2 },
 ];
@@ -33,20 +36,20 @@ function ProjectStageNav({
   return (
     <nav
       aria-label="Etapas del proyecto"
-      className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto pb-1 pt-1 print:hidden"
+      className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 pb-1 pt-1 print:hidden"
     >
       <Link
         href={sourcesHref(projectId)}
         className={cn(
           itemClass,
-          "border border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
+          "border border-border bg-card text-muted-foreground shadow-card hover:-translate-y-px hover:border-border-strong hover:text-foreground"
         )}
       >
         <FolderOpen className="size-3.5 shrink-0" />
         Fuentes
       </Link>
 
-      <ol className="flex items-center gap-0.5 rounded-full border border-border bg-card p-1 shadow-card">
+      <ol className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-card/80 p-1 shadow-card backdrop-blur">
         {PROJECT_STAGES.map((stage) => {
           const href = `/proyectos/${projectId}/${stage.slug}`;
           const reached = stage.slug !== null && reachedStages.includes(stage.number);
@@ -82,7 +85,7 @@ function ProjectStageNav({
                 className={cn(
                   itemClass,
                   active
-                    ? "bg-primary font-medium text-primary-foreground"
+                    ? "bg-gradient-primary font-medium text-primary-foreground shadow-card"
                     : "text-foreground hover:bg-secondary"
                 )}
               >
@@ -112,12 +115,12 @@ function ProjectStageNav({
             <Link
               key={slug}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={pathname.startsWith(href) ? "page" : undefined}
               className={cn(
                 itemClass,
-                pathname === href
-                  ? "bg-primary font-medium text-primary-foreground"
-                  : "border border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
+                pathname.startsWith(href)
+                  ? "bg-gradient-primary font-medium text-primary-foreground shadow-card"
+                  : "border border-border bg-card text-muted-foreground shadow-card hover:-translate-y-px hover:border-border-strong hover:text-foreground"
               )}
             >
               <Icon className="size-3.5 shrink-0" />

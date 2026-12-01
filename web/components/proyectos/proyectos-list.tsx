@@ -43,7 +43,7 @@ function formatDate(iso: string) {
 
 function ProjectIcon() {
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-docs-bg">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-docs-bg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
       <Folder className="size-4 text-accent-docs-fg" />
     </span>
   );
@@ -172,12 +172,12 @@ function ProyectosList() {
         ) : (
           <>
             {/* Móvil: lista apilada, cada proyecto es un enlace completo. */}
-            <ul className="divide-y divide-border/70 md:hidden">
+            <ul className="stagger divide-y divide-border/70 md:hidden">
               {items.map((project) => (
                 <li key={project.id}>
                   <Link
                     href={`/proyectos/${project.id}`}
-                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-secondary/30"
+                    className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-secondary/30"
                   >
                     <ProjectIcon />
                     <div className="min-w-0 flex-1">
@@ -224,7 +224,7 @@ function ProyectosList() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/70">
+              <tbody className="stagger divide-y divide-border/70">
                 {items.map((project) => (
                   <tr key={project.id} className="group transition-colors hover:bg-secondary/30">
                     <td className="px-5 py-3">

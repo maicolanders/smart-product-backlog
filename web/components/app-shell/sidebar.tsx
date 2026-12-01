@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 
-const navItems = [
+export const navItems = [
   { href: "/nuevo-proyecto", label: "Nuevo proyecto", icon: Plus },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/proyectos", label: "Mis proyectos", icon: Folder },
@@ -34,7 +34,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav className="mt-10 flex flex-col gap-1">
         {navItems.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
@@ -42,20 +42,29 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-full px-4 py-2.5 text-sm transition-colors",
+                "group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm transition-all duration-200",
                 active
-                  ? "bg-primary text-primary-foreground font-medium"
-                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  ? "bg-gradient-primary text-primary-foreground font-medium shadow-card"
+                  : "text-muted-foreground hover:translate-x-0.5 hover:bg-secondary hover:text-foreground"
               )}
             >
-              <item.icon className="size-4 shrink-0" />
+              <item.icon
+                className={cn(
+                  "size-4 shrink-0 transition-transform duration-200",
+                  !active && "group-hover:scale-110"
+                )}
+              />
               {item.label}
+              {active && (
+                <span className="ml-auto size-1.5 rounded-full bg-brand animate-in zoom-in-0" />
+              )}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto rounded-lg border border-border bg-secondary/50 p-5">
+      <div className="relative mt-auto overflow-hidden rounded-lg border border-border bg-secondary/50 p-5">
+        <span className="pointer-events-none absolute -right-8 -top-8 size-24 rounded-full bg-brand/10 blur-2xl" />
         <p className="font-display text-[15px] italic leading-snug text-foreground">
           &ldquo;Mejores sistemas comienzan con mejores preguntas.&rdquo;
         </p>
@@ -71,7 +80,7 @@ function SidebarNavContent({ onNavigate }: { onNavigate?: () => void }) {
 
 function Sidebar() {
   return (
-    <aside className="hidden w-[280px] shrink-0 border-r border-border bg-background lg:block print:hidden">
+    <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-r border-border bg-background/60 lg:block print:hidden">
       <SidebarNavContent />
     </aside>
   );

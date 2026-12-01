@@ -2,9 +2,10 @@
 proyecto y dashboard global."""
 
 import re
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from src.application.dtos.insights import (
     ApiEndpointSpecDTO,
@@ -25,6 +26,8 @@ from src.application.dtos.insights import (
 from src.application.use_cases.generate_technical_spec import GenerateTechnicalSpecUseCase
 from src.application.use_cases.get_dashboard import GetDashboardUseCase
 from src.application.use_cases.get_project_report import GetProjectReportUseCase
+from src.application.use_cases.get_scrum_metrics import GetScrumMetricsUseCase
+from src.application.use_cases.scrum_support import utc_today
 from src.application.use_cases.get_smart_backlog import SmartBacklog
 from src.application.use_cases.get_technical_spec import GetTechnicalSpecUseCase
 from src.domain.models.hitl_validation import APPROVED, REJECTED
@@ -33,7 +36,12 @@ from src.domain.models.user import User
 from src.domain.services.backlog_consolidator import BacklogItem
 from src.domain.services.work_analysis import DEFAULT_SPRINT_WEEKS, DEFAULT_VELOCITY
 from src.presentation.api.v1.errors import HANDLED_EXCEPTIONS, to_http_exception
+from src.presentation.api.v1.csv_export import attachment
 from src.presentation.api.v1.history import to_history_item
+from src.presentation.api.v1.portfolio_metrics_export import (
+    portfolio_metrics_to_csv,
+    portfolio_metrics_to_pdf,
+)
 from src.presentation.api.v1.smart_backlog import to_smart_backlog_response, to_story_dto
 from src.presentation.api.v1.spec_markdown import render_spec_markdown
 from src.presentation.dependencies import (
@@ -43,6 +51,7 @@ from src.presentation.dependencies import (
     get_get_project_report_use_case,
     get_get_technical_spec_use_case,
 )
+from src.presentation.scrum_dependencies import get_scrum_metrics_use_case
 
 router = APIRouter(tags=["Insights"])
 
@@ -249,4 +258,40 @@ async def get_dashboard(
             for p in projects
         ],
         recent_validations=[to_history_item(row) for row in dashboard.recent_validations],
+    )
+
+
+@router.get("/dashboard/scrum-metrics/export")
+async def export_dashboard_scrum_metrics(
+    project_ids: list[UUID] = Query(min_length=1, max_length=100),
+    format: Literal["csv", "pdf"] = "csv",
+    current_user: User = Depends(get_current_user),
+    dashboard_use_case: GetDashboardUseCase = Depends(get_get_dashboard_use_case),
+    metrics_use_case: GetScrumMetricsUseCase = Depends(get_scrum_metrics_use_case),
+):
+    """Descarga todos los sprints de los proyectos seleccionados en el dashboard."""
+    dashboard = await dashboard_use_case.execute(current_user.id)
+    allowed_ids = {item.entry.project.id for item in dashboard.projects}
+    selected_ids = list(dict.fromkeys(project_ids))
+    if any(project_id not in allowed_ids for project_id in selected_ids):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes acceso a uno o más proyectos seleccionados.",
+        )
+
+    try:
+        reports = [await metrics_use_case.execute(project_id) for project_id in selected_ids]
+    except HANDLED_EXCEPTIONS as exc:
+        raise to_http_exception(exc) from exc
+
+    today = utc_today()
+    filename = f"metricas-sprints-{today.isoformat()}.{format}"
+    if format == "pdf":
+        return Response(
+            content=portfolio_metrics_to_pdf(reports, today),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    return attachment(
+        portfolio_metrics_to_csv(reports, today), "text/csv; charset=utf-8", filename
     )
